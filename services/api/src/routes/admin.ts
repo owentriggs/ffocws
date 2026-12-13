@@ -35,3 +35,6 @@ admin.get('/firmware', async (c) => {
 });
 
 // TODO: customers list; pause, suspend, delete and password help; audit log writes.
+//   pause:   status 'paused'; sign-in still works, session sync and the dock are off; data kept.
+//   suspend: status 'suspended'; sign-in blocked and sessions revoked; reversible.
+//   delete:  status 'pending_deletion'; signed out; cron removes account + data after 30 days.

@@ -42,7 +42,7 @@ pio device monitor      # serial at 115200
 ## TODO
 
 - Accept only tags paired to this dock (allowlist in NVS).
-- Pairing code / BLE bonding.
+- 6-digit pairing code set by admin after flashing, used as the BLE passkey (decided, see `docs/ble-protocol.md`).
 - Merged `.bin` for admin flashing and CI upload to R2.
 - Non-blocking feedback patterns.
 - Later boards: Qi coil current from an INA219 instead of NFC; Wi-Fi + OTA.

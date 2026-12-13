@@ -8,7 +8,9 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "cymru.ffocws.app" // TODO: confirm the real application id before the first Play upload
+        // TODO: set the real application id before the first Play upload; it can never change after that.
+        // "com.example." is a placeholder that Google Play refuses, so it can't ship by accident.
+        applicationId = "com.example.ffocws"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

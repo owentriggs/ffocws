@@ -21,7 +21,7 @@
   "r2_buckets": [{ "binding": "FIRMWARE", "bucket_name": "ffocws-firmware" }],
 
   "vars": {
-    // Allowed browser origins for CORS (comma separated).
+    // Allowed browser origins for CORS (comma separated). TODO: add https://<domain> and admin.<domain> once bought.
     "CORS_ORIGINS": "http://localhost:4321,http://localhost:5173",
     // Cloudflare Access team domain, e.g. "https://<team>.cloudflareaccess.com". Empty = admin routes stay locked.
     "ACCESS_TEAM_DOMAIN": "",

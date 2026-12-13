@@ -32,8 +32,10 @@ itself never has to reach the phone.
 
 ## How the Shortcut talks to ffocws
 
-- **Through the API (recommended):** `POST https://api.<domain>/v1/sessions` with a per-user token
-  that the setup page puts into the Shortcut's import question. Works anywhere, no local network.
+- **Through the API (decided):** `POST https://api.<domain>/v1/sessions` with a personal token.
+  The user signs in on the website, makes a token on their account page, and pastes it into the
+  Shortcut's import question once. Tokens can be revoked (and remade) from the account page.
+  Works anywhere, no local network.
 - **Straight to the dock over Wi-Fi:** `http://ffocws-XXXX.local/...`. Only works on the same network,
   and FfocwsB-1 has no Wi-Fi code yet.
 
@@ -41,5 +43,5 @@ itself never has to reach the phone.
 
 - [ ] Build **ffocws: start** and **ffocws: stop** in the Shortcuts app (one per language, so the
       prompts never mix languages).
-- [ ] Decide on API token handling (import question vs. a sign-in step).
+- [ ] Account page: make, list and revoke personal tokens; API accepts them on `/v1/sessions`.
 - [ ] Export, sign, and put the link or file on the website page.

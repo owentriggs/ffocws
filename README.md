@@ -96,11 +96,12 @@ Made (reversible defaults are marked *default*; say if you want any changed):
 7. **Status colours in admin** (*default*): words (and icons) only, no extra colours.
 8. **Firmware framework** (*default*): Arduino on PlatformIO (pioarduino platform for arduino-esp32 3.x), not ESP-IDF.
 9. **Website fallback language** (*default*): Welsh if the browser lists Welsh at all, otherwise English.
+10. **Account pause** (Owen, 13 Dec 2026): the customer can still sign in, but session syncing and the dock are off until the account is resumed; all data is kept. Suspend blocks sign-in and signs them out (admin only, reversible). Delete removes the account and its data after 30 days (or at once).
+11. **Email** (Owen, 13 Dec 2026): Resend sends reset and welcome emails, in the customer's language. The domain will be registered and run on Cloudflare (DNS there, plus Resend's SPF/DKIM records).
+12. **iPhone Shortcut sign-in** (Owen, 13 Dec 2026): the user signs in on the website, makes a personal token on their account page, and pastes it into the Shortcut once when adding it. Tokens can be revoked from the account page. See `shortcuts/README.md`.
+13. **Dock pairing** (Owen, 13 Dec 2026): each board gets a 6-digit pairing code when it is flashed. Admin shows it (to print or stick on the board) and records it; the Android app asks for it to pair. See `docs/ble-protocol.md`.
 
 Still open for Owen:
 
-- **What "pause" does to an account.** Suggested: can sign in, but syncing and the dock are off until resumed.
-- **Domain and email sender.** Which domain, and is Resend's free tier fine for reset and welcome emails?
-- **Android application id.** `cymru.ffocws.app` is a placeholder; it can't change after the first Play upload. A Google Play developer account costs $25 once. (No Apple developer account is needed now there's no iOS app.)
-- **How the iPhone Shortcut authenticates** to the API: a token pasted at import, or a sign-in step.
-- **Dock pairing:** BLE is open in v0; choose a pairing code or bonding before anyone else uses a dock.
+- **Domain name.** Not bought yet. Placeholders to replace once it is: `site` in `apps/web/astro.config.mjs`, `CORS_ORIGINS` in `services/api/wrangler.jsonc`, and the Resend sender address.
+- **Android application id.** The placeholder is `com.example.ffocws` (in `apps/android/app/build.gradle.kts`), which Google Play refuses on purpose. Choose the real id before the first Play upload: it can never change after that. A Google Play developer account costs $25 once. (The Kotlin package name inside the code, `cymru.ffocws.app`, is not visible to users and can be renamed any time in Android Studio.)

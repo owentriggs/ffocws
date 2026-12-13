@@ -54,6 +54,8 @@ String handleLine(String line) {
     setFeedback(f);
     return String("OK feedback=") + feedbackName(f);
   }
+  // TODO: "pair=NNNNNN" saves the 6-digit pairing code that admin sets after flashing
+  //       (see docs/ble-protocol.md); ble_link then uses it as the static passkey.
   return "ERR unknown command, try help";
 }
 
