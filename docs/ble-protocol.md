@@ -41,7 +41,7 @@ FfocwsB-1 <version> <feedback> id=<dockId> paired=<0|1>
 
 e.g. `FfocwsB-1 0.1.0 buzzer id=a1b2c3d4e5f6 paired=1`. Fields are separated by one space and
 new `key=value` fields may be added at the end later, so parsers must ignore keys they don't know.
-`<feedback>` is `buzzer`, `led` or `both`. `paired=1` means a setup code is set on the dock; it
+`<feedback>` is `buzzer`, `led`, `both` or `off`. `paired=1` means a setup code is set on the dock; it
 says nothing about which account owns it (only the API knows that).
 
 **Security.** Once a setup code is set (`paired=1`), State, Config and Info all require an
@@ -50,6 +50,8 @@ capability is *DisplayOnly* with the setup code as its **static passkey**, so th
 the user for the 6 digits the first time. The dock keeps several bonds, so one owner can use more
 than one phone. With no code set (fresh from the factory, dev boards) the dock is in **open mode**:
 no encryption required. Open mode is for development only; every shipped dock has a code.
+Once a code is set, State notifications go only to authenticated links, and a connection that has
+not completed passkey pairing within 60 s is dropped.
 
 ## 3. Commands
 
@@ -59,10 +61,17 @@ One command per line, lower case, answered with one line starting `OK` or `ERR`.
 |---|---|---|---|
 | `info` | yes | yes | `OK <info line>` |
 | `help` | yes | yes | `OK commands: …` |
-| `feedback=buzzer\|led\|both` | yes | yes | saves the feedback mode in NVS; `OK feedback=<mode>` |
-| `pair=NNNNNN` | yes | **no** | saves the setup code in NVS and uses it as the passkey from now on; `OK pair` |
-| `unpair` | yes | **no** | clears the setup code **and all bonds** (back to open mode); `OK unpair` |
+| `status` | yes | yes | `OK state=<0\|1> nfc=ok\|missing ble=<connections> bonds=<n> uptime=<s>s` |
+| `test` | yes | yes | plays the feedback once; `OK test` |
+| `feedback=buzzer\|led\|both\|off` | yes | yes | saves the feedback mode in NVS; `OK feedback=<mode>` |
+| `buzzer=passive\|active` | yes | yes | the kind of piezo fitted; `OK buzzer=<kind>` |
+| `pair=NNNNNN` | yes | **no** | saves the setup code in NVS (the passkey from now on) and clears all bonds; `OK pair`, then **reboots** |
+| `unpair` | yes | **no** | clears the setup code **and all bonds** (back to open mode); `OK unpair`, then **reboots** |
 | `forget` | yes | yes | clears all bonds, keeps the setup code; `OK forget` |
+| `restart` | yes | **no** | reboots |
+
+BLE security is set at boot, so after `pair=` and `unpair` the board reboots about 0.5 s after its
+`OK`. Wait for the `FFOCWS …` banner before sending anything else.
 
 The setup code can never be read back over serial or BLE; only `paired=1` shows that one is set.
 BLE `info` replies are not sent back over BLE (Config is write-only): the app reads Info instead.
@@ -75,13 +84,14 @@ Done on the admin site's Flash page over USB (Web Serial), signed in through Clo
 2. **Read the dockId.** Open the serial port at 115200, send `info`, and parse `id=` from the
    `OK FfocwsB-1 …` reply (or from the `FFOCWS …` boot banner).
 3. **Register** it: `POST /admin/devices`
-   `{ "deviceId": "<dockId>", "feedback": "buzzer|led|both", "firmwareVersion": "<version>", "board": "FfocwsB-1" }`.
+   `{ "deviceId": "<dockId>", "feedback": "buzzer|led|both|off", "firmwareVersion": "<version>", "board": "FfocwsB-1" }`.
    The answer is `{ device, setupCode }`: `201` for a new dock, `200` for a dock that was
    registered before (re-flash), which keeps its owner and history. **Every** registration makes a
    new random setup code and the old one stops working. The API stores only a hash of it, so this
    answer is the only time it is shown.
-4. **Write it to the dock**: send `pair=<setupCode>` and wait for `OK pair`, then
-   `feedback=<mode>` and wait for `OK feedback=<mode>`.
+4. **Write it to the dock**: send `pair=<setupCode>`, wait for `OK pair`, then wait for the
+   `FFOCWS …` banner (the board reboots), then send `feedback=<mode>` and wait for
+   `OK feedback=<mode>`.
 5. **Verify**: send `info` and check that `paired=1`, the version and the feedback match.
 6. **Print** the setup code (and the `ffocws-XXXX` name) on the sticker/card for the box.
 
@@ -118,7 +128,7 @@ The user must be signed in on the Android app (a session token, not a personal a
    fill it in with the code the user already typed (`BluetoothDevice.setPin`) where Android allows,
    otherwise it shows the code so the user can type it again.
 6. **Read Info** (now encrypted), check `id=` equals the dockId, then report it to the API:
-   `PATCH /v1/devices/:dockId` `{ "firmwareVersion": "<version>", "feedback": "<mode>", "name"?: "Desk" }`.
+   `PATCH /v1/devices/:dockId` `{ "firmwareVersion": "<version>", "feedback": "buzzer|led|both|off", "name"?: "Desk" }`.
    Do this after every connection; it also records when the dock was last seen.
 
 Pairing is claimed at the API **before** bonding so that a wrong code or someone else's dock fails
@@ -145,7 +155,8 @@ The dock only reports presence; **the phone owns sessions** and their timestamps
 - **Start.** When State becomes `1` (phone placed), or the app connects and reads `1` with no open
   session, the app makes a new session id (UUID v4) and posts
   `POST /v1/sessions` `{ "sessions": [{ "id": "<uuid>", "startedAt": "<ISO 8601 or ms>", "deviceId": "<dockId>" }] }`.
-- **End.** When State becomes `0` (the dock sends it after about 1 s without the phone), the app
+- **End.** When State becomes `0` (the dock sends it after a short grace, about 1.5 s without the
+  phone; `1` needs two reads in a row, about 150 ms apart), the app
   posts the **same id** with `endedAt` and `endReason: "lifted"`. Other reasons: `signal_lost`
   (the BLE link dropped and did not come back within 30 s; `endedAt` is when it dropped) and
   `manual` (the user ended it in the app). If the link comes back within 30 s and State is still

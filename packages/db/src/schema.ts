@@ -21,7 +21,7 @@ import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 export const accountStatuses = ['active', 'paused', 'suspended', 'pending_deletion'] as const;
 export const languageCodes = ['cy', 'en'] as const;
 export const emailTokenPurposes = ['sign_in', 'password_reset'] as const;
-export const feedbackTypes = ['buzzer', 'led', 'both'] as const;
+export const feedbackTypes = ['buzzer', 'led', 'both', 'off'] as const;
 export const sessionEndReasons = ['lifted', 'signal_lost', 'manual'] as const;
 
 const timestamps = {

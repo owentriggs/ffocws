@@ -24,6 +24,7 @@ const pair = (token: string, deviceId: string, setupCode: string) =>
 describe('admin registers a board after flashing', () => {
   it('returns a 6-digit setup code once and stores only its hash', async () => {
     const { id, code, res } = await flash();
+    expect((await adminCall('/devices', { deviceId: newDockId(), feedback: 'off', firmwareVersion: '0.1.0' })).status).toBe(201);
     expect(code).toMatch(/^\d{6}$/);
     expect(res.json.device).toMatchObject({
       id,
