@@ -9,7 +9,7 @@ import { formatDate, formatSeen } from '@/lib/format'
 import { href } from '@/lib/route'
 import { useLoad } from '@/lib/use-load'
 
-const feedbackLabel = { buzzer: 'Buzzer', led: 'LED', both: 'Both' } as const
+const feedbackLabel = { buzzer: 'Buzzer', led: 'LED', both: 'Both', off: 'Off' } as const
 
 /** Boards registered after flashing (`GET /admin/devices`, newest 100). */
 export function DevicesPage() {

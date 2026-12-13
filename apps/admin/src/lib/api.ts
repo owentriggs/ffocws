@@ -32,7 +32,7 @@ export type AdminUserDetail = {
 export type Device = {
   mac: string
   board: string
-  feedback: 'buzzer' | 'led' | 'both'
+  feedback: 'buzzer' | 'led' | 'both' | 'off'
   firmwareVersion: string
   flashedBy: string
   flashedAt: string
@@ -92,7 +92,7 @@ export type StaffMe = { staff: Staff; permissions: Permission[] }
 /** Fired when the API says the staff sign-in is gone (expired, signed out elsewhere, access removed). */
 export const SIGNED_OUT_EVENT = 'ffocws:staff-signed-out'
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api${path}`, {

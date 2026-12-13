@@ -30,3 +30,17 @@ Staff accounts are separate from customer accounts and live in the API's D1 data
   put `STAFF_SETUP_TOKEN=<any code>` in `services/api/.dev.vars` and apply migrations with
   `pnpm --filter @ffocws/api db:migrate:local`. To point local admin at the deployed API instead,
   set `ADMIN_API_URL=https://ffocws-api.<subdomain>.workers.dev` in `.env.local`.
+
+## Flashing a board (Flash a board page)
+
+Chrome or Edge on a computer, board on USB. The page follows `docs/ble-protocol.md` section 4:
+
+1. **Connect**: reads the chip and, if FfocwsB-1 firmware is already running, its info line.
+2. **Firmware**: a release from the API, or a local `.bin`. Use `firmware.factory.bin` (written at
+   0x0) for a new board; `firmware.bin` (app only, 0x10000) only re-flashes a board that already
+   runs FfocwsB-1. Downloading release binaries needs `GET /admin/firmware/:id/image` in the API,
+   which doesn't exist yet, so use a local file for now.
+3. **Settings**: feedback mode and buzzer kind, saved on the board.
+4. **Flash and register**: write, MD5 read-back, read the dock id from `info`, `POST /admin/devices`
+   for a setup code, `pair=` and `feedback=`, then check `info` shows `paired=1`.
+5. **Print label**: the setup code is shown once; print it for the box.
