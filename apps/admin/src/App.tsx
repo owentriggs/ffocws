@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   CpuIcon,
   GearSixIcon,
@@ -11,23 +10,31 @@ import {
 import { cn } from '@/lib/utils'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { FirmwareTable } from '@/components/firmware-table'
+import { api } from '@/lib/api'
+import { href, useRoute } from '@/lib/route'
+import { useLoad } from '@/lib/use-load'
+import { CustomerDetailPage } from '@/pages/CustomerDetailPage'
+import { CustomersPage } from '@/pages/CustomersPage'
+import { DevicesPage } from '@/pages/DevicesPage'
 import { FlashPage } from '@/pages/FlashPage'
 
 type Section = { id: string; label: string; icon: Icon; tabs: string[] }
 
-/** Sidebar sections and their tabs, from the stack plan. */
+/** Sidebar sections. Placeholder tabs only for sections the API doesn't serve yet. */
 const sections: Section[] = [
-  { id: 'customers', label: 'Customers', icon: UsersIcon, tabs: ['Overview', 'Sessions', 'Docks', 'Account'] },
-  { id: 'devices', label: 'Devices', icon: CpuIcon, tabs: ['All boards', 'Recently flashed'] },
-  { id: 'flash', label: 'Flash a board', icon: LightningIcon, tabs: ['Connect', 'Choose firmware', 'Flash', 'Verify'] },
-  { id: 'firmware', label: 'Firmware', icon: PackageIcon, tabs: ['Releases', 'Upload notes'] },
+  { id: 'customers', label: 'Customers', icon: UsersIcon, tabs: [] },
+  { id: 'devices', label: 'Devices', icon: CpuIcon, tabs: [] },
+  { id: 'flash', label: 'Flash a board', icon: LightningIcon, tabs: [] },
+  { id: 'firmware', label: 'Firmware', icon: PackageIcon, tabs: [] },
   { id: 'audit', label: 'Audit log', icon: ListChecksIcon, tabs: ['All', 'By admin'] },
   { id: 'settings', label: 'Settings', icon: GearSixIcon, tabs: ['Admins', 'Email templates'] },
 ]
 
 export default function App() {
-  const [active, setActive] = useState(sections[0]!.id)
-  const section = sections.find((s) => s.id === active)!
+  const route = useRoute()
+  const section = sections.find((s) => s.id === route.section) ?? sections[0]!
+  const active = section.id
 
   return (
     <div className="flex min-h-screen">
@@ -40,9 +47,9 @@ export default function App() {
           {sections.map((s) => {
             const current = s.id === active
             return (
-              <button
+              <a
                 key={s.id}
-                onClick={() => setActive(s.id)}
+                href={href(s.id)}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
                   'relative flex h-10 items-center gap-3 rounded-md px-3 text-left font-medium',
@@ -52,16 +59,26 @@ export default function App() {
                 {current && <span aria-hidden className="absolute left-0 h-5 w-1 rounded-full bg-brand" />}
                 <s.icon size={20} aria-hidden />
                 {s.label}
-              </button>
+              </a>
             )
           })}
         </nav>
       </aside>
 
-      <main className="flex-1 p-8">
+      <main className="min-w-0 flex-1 p-8">
         <h1 className="mb-6 text-[28px] font-[720] tracking-[-0.03em]">{section.label}</h1>
-        {section.id === 'flash' ? (
+        {section.id === 'customers' ? (
+          route.id ? (
+            <CustomerDetailPage key={route.id} id={route.id} />
+          ) : (
+            <CustomersPage />
+          )
+        ) : section.id === 'devices' ? (
+          <DevicesPage />
+        ) : section.id === 'flash' ? (
           <FlashPage />
+        ) : section.id === 'firmware' ? (
+          <FirmwarePage />
         ) : (
           <Tabs key={section.id} defaultValue={section.tabs[0]}>
             <TabsList>
@@ -84,4 +101,9 @@ export default function App() {
       </main>
     </div>
   )
+}
+
+function FirmwarePage() {
+  const load = useLoad(() => api.listFirmware(), [])
+  return <FirmwareTable load={load} />
 }
