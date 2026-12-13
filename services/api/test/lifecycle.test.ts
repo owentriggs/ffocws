@@ -36,7 +36,7 @@ describe('admin access', () => {
     const res = await adminCall(`/users?q=${encodeURIComponent(c.email)}`);
     expect(res.json.users).toHaveLength(1);
     expect(res.json.users[0]).toMatchObject({ id: c.user.id, status: 'active', hasPassword: true });
-    expect((await adminCall(`/users/${c.user.id}`)).json.counts).toEqual({ tokens: 1, focusSessions: 1 });
+    expect((await adminCall(`/users/${c.user.id}`)).json.counts).toEqual({ tokens: 1, focusSessions: 1, devices: 0 });
   });
 });
 
@@ -54,7 +54,7 @@ describe('pause', () => {
 
     expect(await sync(c.token)).toMatchObject({ status: 403, json: { error: 'account_paused' } });
     expect(await sync(c.pat)).toMatchObject({ status: 403, json: { error: 'account_paused' } });
-    expect((await adminCall(`/users/${c.user.id}`)).json.counts).toEqual({ tokens: 1, focusSessions: 1 });
+    expect((await adminCall(`/users/${c.user.id}`)).json.counts).toEqual({ tokens: 1, focusSessions: 1, devices: 0 });
 
     await adminCall(`/users/${c.user.id}/resume`, {});
     expect((await sync(c.pat)).status).toBe(200);

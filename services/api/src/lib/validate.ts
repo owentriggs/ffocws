@@ -40,3 +40,15 @@ export function parseString(value: unknown, code: string, max = 100): string {
   if (!s || s.length > max) throw badRequest(code);
   return s;
 }
+
+export const NAME_MAX = 80;
+
+/** A display name: trimmed, at most 80 characters. Null or "" clears it; undefined leaves it. */
+export function parseOptionalName(value: unknown, code = 'invalid_name'): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== 'string') throw badRequest(code);
+  const s = value.trim().replace(/\s+/g, ' ');
+  if (s.length > NAME_MAX || /[\u0000-\u001f\u007f]/.test(s)) throw badRequest(code);
+  return s || null;
+}

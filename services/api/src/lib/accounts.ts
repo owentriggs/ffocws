@@ -34,6 +34,7 @@ export function publicUser(u: UserRow) {
   return {
     id: u.id,
     email: u.email,
+    name: u.name,
     language: u.language,
     status: u.status,
     hasPassword: u.passwordHash !== null,
@@ -244,7 +245,10 @@ export async function setStatus(
   return updated;
 }
 
-/** Remove a user now. Docks, focus sessions, tokens and sessions go with it (ON DELETE CASCADE). */
+/**
+ * Remove a user now. Focus sessions, tokens and sessions go with it (ON DELETE CASCADE); their
+ * docks are unpaired (ON DELETE SET NULL) so the boards can be paired again.
+ */
 export async function deleteUserNow(db: Db, userId: string): Promise<boolean> {
   const gone = await db.delete(users).where(eq(users.id, userId)).returning({ id: users.id });
   return gone.length > 0;

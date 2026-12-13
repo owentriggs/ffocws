@@ -46,13 +46,38 @@ to stay inside the free plan's 10 ms CPU limit.
 | `POST /auth/password/reset` `{ token, password, mode? }` | none | session; signs out everywhere else |
 | `POST /auth/sign-out` | session | 204 |
 | `GET /v1/me` | session or token | the account, with `features.sync` / `features.dock` |
-| `PATCH /v1/me` `{ language }` | session | |
+| `PATCH /v1/me` `{ name?, language? }` | session | `name` null or "" clears it |
 | `PUT /v1/me/password` `{ currentPassword?, newPassword }` | session | signs out other sessions |
 | `GET /v1/me/tokens`, `POST /v1/me/tokens` `{ name }`, `DELETE /v1/me/tokens/:id` | session | |
-| `POST /v1/sessions` `{ sessions: [{ id, startedAt, endedAt?, endReason? }] }` | session or token | focus sessions, upsert by id |
+| `GET /v1/devices`, `GET /v1/devices/:id` | session | my docks |
+| `POST /v1/devices/pair` `{ deviceId, setupCode }` | session | 201 paired, 200 already mine; see below |
+| `PATCH /v1/devices/:id` `{ name?, feedback?, firmwareVersion? }` | session | what the app read from the dock; marks it seen |
+| `DELETE /v1/devices/:id` | session | unpair (works while paused) |
+| `GET /v1/sessions?limit=&before=` | session | focus history, newest first, `{ sessions, nextBefore }` |
+| `POST /v1/sessions` `{ sessions: [{ id, startedAt, endedAt?, endReason?, deviceId? }] }` | session or token | start, then end with the same id; upsert by id |
 
 Errors are `{ "error": "<code>" }` with a stable code (`invalid_credentials`, `account_paused`,
 `account_suspended`, `account_pending_deletion`, `session_required`, …); the apps show their own copy.
+
+## Docks and pairing
+
+The full contract (firmware, admin flashing, app, sessions) is [`docs/ble-protocol.md`](../../docs/ble-protocol.md).
+Code: `src/lib/devices.ts`, `src/lib/sessions.ts`.
+
+- A dock's id is its Bluetooth MAC as 12 lowercase hex characters (`a1b2c3d4e5f6`), the `id=` the
+  firmware prints. One `devices` row per board, from admin registration onwards; `user_id` is its
+  owner (null until paired, and again after unpairing or if the owner's account is removed).
+- **Setup code**: 6 random digits made by `POST /admin/devices` (and `…/setup-code`), shown that
+  once, stored as SHA-256 of `<dockId>:<code>`. Admin writes it to the board (`pair=`), where it is
+  also the BLE passkey.
+- **Pairing** (`POST /v1/devices/pair`): wrong code or unknown dock → `400 invalid_setup_code`;
+  5 wrong in a row → `429 too_many_attempts` for 15 minutes; someone else's →
+  `409 device_already_paired`; more than 10 → `409 too_many_devices`; paused → `403 account_paused`.
+- **Focus sessions** link to a dock with `deviceId` only if the caller owns it (otherwise stored
+  as null). A late start retry never reopens an ended session.
+
+A 6-digit code has only a million values, so its hash is no secret if the database leaks; what
+protects it is the online lock above and the sticker being in the customer's hands.
 
 ## Account states
 
@@ -65,7 +90,8 @@ Errors are `{ "error": "<code>" }` with a stable code (`invalid_credentials`, `a
 
 Personal tokens survive suspend and delete but are refused while the state lasts, so `resume`
 brings the iPhone Shortcut back as it was. `delete` with `immediate: true` removes the account and
-all its data at once (docks, focus sessions, tokens and sessions go by `ON DELETE CASCADE`).
+all its data at once (focus sessions, tokens and sessions go by `ON DELETE CASCADE`; its docks are
+released for someone else to pair).
 
 ## Admin
 
@@ -74,13 +100,19 @@ all its data at once (docks, focus sessions, tokens and sessions go by `ON DELET
 
 | Route | |
 |---|---|
-| `GET /admin/users?q=&status=&limit=` | search by email, filter by state |
-| `GET /admin/users/:id` | account plus token and focus-session counts |
+| `GET /admin/users?q=&status=&limit=` | search by email or name, filter by state; `statusCounts` (follow `q`, not `status`) for the tabs |
+| `GET /admin/users/:id` | account, counts (tokens, focus sessions, docks), focus totals, docks, 20 latest sessions |
+| `GET /admin/users/:id/sessions?limit=&before=` | focus history, `{ sessions, nextBefore }` |
 | `POST /admin/users/:id/pause` `{ reason? }` | from active |
 | `POST /admin/users/:id/suspend` `{ reason? }` | from active or paused |
 | `POST /admin/users/:id/resume` | from paused, suspended or pending deletion |
 | `POST /admin/users/:id/delete` `{ reason?, immediate? }` | 30-day grace, or now |
 | `POST /admin/users/:id/password-help` | emails the customer a reset link in their language |
+| `GET /admin/devices?q=&paired=true\|false&limit=` | docks with owners, newest flashed first; `counts` `{ all, paired, unpaired }` |
+| `POST /admin/devices` `{ deviceId, feedback, firmwareVersion, board? }` | register after flashing; `{ device, setupCode }`, 201 new / 200 re-flash |
+| `GET /admin/devices/:id` | dock, owner, focus totals, 20 latest sessions |
+| `POST /admin/devices/:id/setup-code` | new setup code, shown once |
+| `POST /admin/devices/:id/unpair` `{ reason? }` | release from its owner |
 
 ## Settings
 

@@ -21,7 +21,7 @@ import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 export const accountStatuses = ['active', 'paused', 'suspended', 'pending_deletion'] as const;
 export const languageCodes = ['cy', 'en'] as const;
 export const emailTokenPurposes = ['sign_in', 'password_reset'] as const;
-export const feedbackTypes = ['buzzer', 'led', 'both'] as const;
+export const feedbackTypes = ['buzzer', 'led', 'both', 'off'] as const;
 export const sessionEndReasons = ['lifted', 'signal_lost', 'manual'] as const;
 
 const timestamps = {
@@ -34,6 +34,8 @@ export const users = sqliteTable(
   {
     id: text('id').primaryKey(),
     email: text('email').notNull().unique(),
+    /** What the customer wants to be called (optional, set from the account page or app). */
+    name: text('name'),
     emailVerifiedAt: integer('email_verified_at', { mode: 'timestamp_ms' }),
     /** Null until the customer sets a password; magic-link sign-in always works. */
     passwordHash: text('password_hash'),
@@ -104,23 +106,46 @@ export const emailTokens = sqliteTable(
   (t) => [index('email_tokens_email_idx').on(t.email, t.createdAt)],
 );
 
-/** Docks a customer has paired. */
-export const docks = sqliteTable(
-  'docks',
+/**
+ * Every FfocwsB-1 board, registered by admin right after flashing, and the account it is
+ * paired to. The id is the board's dockId: its Bluetooth MAC as 12 lowercase hex characters,
+ * which the firmware reports as `id=` and the phone sees as the BLE address.
+ *
+ * The 6-digit setup code is printed for the box and set on the board over serial (`pair=`);
+ * it is also the board's BLE passkey. Only its hash is kept here, so admin sees it once.
+ */
+export const devices = sqliteTable(
+  'devices',
   {
     id: text('id').primaryKey(),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    serial: text('serial').notNull().unique(),
+    board: text('board').notNull(), // e.g. "FfocwsB-1"
+    feedback: text('feedback', { enum: feedbackTypes }).notNull(),
+    firmwareVersion: text('firmware_version').notNull(),
+    /** SHA-256 of "<id>:<code>". */
+    setupCodeHash: text('setup_code_hash').notNull(),
+    setupCodeSetAt: integer('setup_code_set_at', { mode: 'timestamp_ms' }).notNull(),
+    /** The owner. Null until paired, and again after unpairing or if the owner's account is removed. */
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** The owner's name for it, e.g. "Desk". Cleared when it is unpaired. */
     name: text('name'),
-    firmwareVersion: text('firmware_version'),
+    pairedAt: integer('paired_at', { mode: 'timestamp_ms' }),
+    /** Wrong setup codes in a row; pairing is locked for a while after too many. */
+    failedPairAttempts: integer('failed_pair_attempts').notNull().default(0),
+    pairLockedUntil: integer('pair_locked_until', { mode: 'timestamp_ms' }),
+    /** Last time the owner's app reported it (PATCH /v1/devices/:id or a focus session on it). */
+    lastSeenAt: integer('last_seen_at', { mode: 'timestamp_ms' }),
+    flashedBy: text('flashed_by').notNull(),
+    flashedAt: integer('flashed_at', { mode: 'timestamp_ms' }).notNull(),
     ...timestamps,
   },
-  (t) => [index('docks_user_idx').on(t.userId)],
+  (t) => [index('devices_user_idx').on(t.userId), index('devices_flashed_idx').on(t.flashedAt)],
 );
 
-/** Focus sessions. The id is made on the phone so retries upsert, never duplicate. */
+/**
+ * Focus sessions. The id is made on the phone so retries upsert, never duplicate.
+ * The phone posts the start (no endedAt) when the dock reports "placed", then the same id with
+ * endedAt and endReason when it reports "lifted" (docs/ble-protocol.md, "Focus sessions").
+ */
 export const focusSessions = sqliteTable(
   'focus_sessions',
   {
@@ -128,25 +153,19 @@ export const focusSessions = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    dockId: text('dock_id'),
+    /** The dock it ran on; null for the iPhone Shortcut, or once that dock's record is removed. */
+    deviceId: text('device_id').references(() => devices.id, { onDelete: 'set null' }),
     startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
     endedAt: integer('ended_at', { mode: 'timestamp_ms' }),
     durationSeconds: integer('duration_seconds'),
     endReason: text('end_reason', { enum: sessionEndReasons }),
     ...timestamps,
   },
-  (t) => [index('focus_sessions_user_started_idx').on(t.userId, t.startedAt)],
+  (t) => [
+    index('focus_sessions_user_started_idx').on(t.userId, t.startedAt),
+    index('focus_sessions_device_idx').on(t.deviceId),
+  ],
 );
-
-/** Every board flashed from admin. */
-export const devices = sqliteTable('devices', {
-  mac: text('mac').primaryKey(),
-  board: text('board').notNull(), // e.g. "FfocwsB-1"
-  feedback: text('feedback', { enum: feedbackTypes }).notNull(),
-  firmwareVersion: text('firmware_version').notNull(),
-  flashedBy: text('flashed_by').notNull(),
-  flashedAt: integer('flashed_at', { mode: 'timestamp_ms' }).notNull(),
-});
 
 /** Firmware builds stored in R2. */
 export const firmwareReleases = sqliteTable('firmware_releases', {
