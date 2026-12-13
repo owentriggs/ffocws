@@ -5,7 +5,10 @@ plugins {
 
 android {
     namespace = "cymru.ffocws.app"
-    compileSdk = 37
+    // Compose BOM 2026.12 needs SDK 37.1+ to compile against; targetSdk stays 36.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // TODO: set the real application id before the first Play upload; it can never change after that.
