@@ -1,13 +1,16 @@
 ---
 import '@ffocws/tokens/tokens.css';
+import '../styles/forms.css';
 import { font } from '@ffocws/tokens';
 import { getMessages, type Language } from '@ffocws/i18n';
 
 interface Props {
   lang: Language;
   title: string;
+  /** This page's path after /<lang>/, e.g. "sign-in/", so the language switch keeps the page. */
+  path?: string;
 }
-const { lang, title } = Astro.props;
+const { lang, title, path = '' } = Astro.props;
 const t = getMessages(lang);
 const other: Language = lang === 'cy' ? 'en' : 'cy';
 ---
@@ -20,12 +23,15 @@ const other: Language = lang === 'cy' ? 'en' : 'cy';
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href={font.googleFontsUrl} />
-    <link rel="alternate" hreflang={other} href={`/${other}/`} />
+    <link rel="alternate" hreflang={other} href={`/${other}/${path}`} />
   </head>
   <body>
     <header class="tab">
       <a class="wordmark" href={`/${lang}/`}>ffocws</a>
-      <a class="switch" href={`/${other}/`} hreflang={other} lang={other}>{t.web.switchLanguage}</a>
+      <nav>
+        <a href={`/${lang}/account/`}>{t.account.nav.account}</a>
+        <a href={`/${other}/${path}`} hreflang={other} lang={other}>{t.web.switchLanguage}</a>
+      </nav>
     </header>
     <main>
       <slot />
@@ -65,7 +71,11 @@ const other: Language = lang === 'cy' ? 'en' : 'cy';
     letter-spacing: -0.02em;
     text-decoration: none;
   }
-  .switch {
+  nav {
+    display: flex;
+    gap: 20px;
+  }
+  nav a {
     color: var(--ff-chalk-100);
     font-weight: 600;
   }

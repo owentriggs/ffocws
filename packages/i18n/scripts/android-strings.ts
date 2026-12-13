@@ -30,8 +30,8 @@ function escape(s: string): string {
     .replace(/\?/g, '\\?');
 }
 
-/** Sections only the server uses (emails); kept out of the app. */
-const serverOnly = new Set(['email']);
+/** Sections the app doesn't use (server emails, website account pages); kept out of the app. */
+const serverOnly = new Set(['email', 'account']);
 
 const folders: Record<Language, string> = { en: 'values', cy: 'values-cy' };
 

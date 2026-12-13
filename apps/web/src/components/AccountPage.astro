@@ -1,0 +1,208 @@
+---
+import Base from '../layouts/Base.astro';
+import { getMessages, type Language } from '@ffocws/i18n';
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const t = getMessages(lang).account;
+// First version: who you're signed in as, sign out, and personal tokens for the iPhone Shortcut.
+// Still to come: focus-session history and stats, language choice, set or change a password.
+---
+<Base lang={lang} path="account/" title={`ffocws · ${t.page.title}`}>
+  <h1>{t.page.title}</h1>
+  <p class="muted" id="loading" role="status">{t.page.loading}</p>
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <div id="account" hidden>
+    <p id="signed-in-as" data-template={t.page.signedInAs}></p>
+    <p class="status" id="paused" hidden>{t.page.paused}</p>
+    <p><button class="button secondary small" id="sign-out" type="button">{t.page.signOut}</button></p>
+
+    <h2>{t.tokens.title}</h2>
+    <p>{t.tokens.intro}</p>
+    <p><a href={`/${lang}/iphone/`}>{t.page.iphoneLink}</a></p>
+
+    <div class="card new-token" id="new-token" hidden>
+      <p>{t.tokens.newToken}</p>
+      <code id="new-token-value"></code>
+      <p class="row">
+        <button class="button small" id="copy" type="button" data-copied={t.tokens.copied}>{t.tokens.copy}</button>
+        <button class="button secondary small" id="done" type="button">{t.tokens.done}</button>
+      </p>
+    </div>
+
+    <form id="create" class="stack">
+      <label class="field">
+        {t.tokens.name}
+        <input id="token-name" name="name" type="text" maxlength="60" placeholder={t.tokens.namePlaceholder} required />
+      </label>
+      <button class="button" id="create-submit" type="submit">{t.tokens.create}</button>
+    </form>
+
+    <p class="muted" id="no-tokens" hidden>{t.tokens.none}</p>
+    <ul class="tokens" id="tokens"></ul>
+  </div>
+</Base>
+
+<script>
+  import { format, getMessages } from '@ffocws/i18n';
+  import { $, api, errorMessage, pageLang, show, type PublicUser, type TokenView } from '../lib/api';
+
+  const lang = pageLang();
+  const t = getMessages(lang).account;
+  const error = $('error');
+  const dates = new Intl.DateTimeFormat(lang === 'cy' ? 'cy-GB' : 'en-GB', { dateStyle: 'medium' });
+
+  const toSignIn = () => location.replace(`/${lang}/sign-in/`);
+
+  /** Show an API failure; a lost session goes back to sign-in. */
+  function fail(code: string, status: number) {
+    if (status === 401) return toSignIn();
+    show(error, errorMessage(lang, code));
+  }
+
+  function renderTokens(tokens: TokenView[]) {
+    const list = $('tokens');
+    list.replaceChildren();
+    $('no-tokens').hidden = tokens.length > 0;
+    for (const token of tokens) {
+      const item = document.createElement('li');
+      item.className = 'card token';
+
+      const text = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = token.name;
+      const meta = document.createElement('span');
+      meta.className = 'muted';
+      const used = token.lastUsedAt ? format(t.tokens.lastUsed, { date: dates.format(new Date(token.lastUsedAt)) }) : t.tokens.neverUsed;
+      meta.textContent = `${token.prefix}… · ${format(t.tokens.created, { date: dates.format(new Date(token.createdAt)) })} · ${used}`;
+      text.append(name, meta);
+
+      // Two taps to revoke, so a stray tap can't break someone's Shortcut.
+      const revoke = document.createElement('button');
+      revoke.type = 'button';
+      revoke.className = 'button secondary small';
+      revoke.textContent = t.tokens.revoke;
+      revoke.addEventListener('click', async () => {
+        if (revoke.dataset.armed !== 'yes') {
+          revoke.dataset.armed = 'yes';
+          revoke.textContent = t.tokens.revokeConfirm;
+          return;
+        }
+        revoke.disabled = true;
+        const res = await api(`/v1/me/tokens/${encodeURIComponent(token.id)}`, { method: 'DELETE' });
+        if (res.ok || res.status === 404) await loadTokens();
+        else {
+          fail(res.code, res.status);
+          revoke.disabled = false;
+        }
+      });
+
+      item.append(text, revoke);
+      list.append(item);
+    }
+  }
+
+  async function loadTokens() {
+    const res = await api<{ tokens: TokenView[] }>('/v1/me/tokens');
+    if (res.ok) renderTokens(res.data.tokens);
+    else fail(res.code, res.status);
+  }
+
+  $<HTMLFormElement>('create').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    show(error, '');
+    const submit = $<HTMLButtonElement>('create-submit');
+    const nameInput = $<HTMLInputElement>('token-name');
+    submit.disabled = true;
+    const res = await api<TokenView & { token: string }>('/v1/me/tokens', { body: { name: nameInput.value.trim() } });
+    submit.disabled = false;
+    if (!res.ok) return fail(res.code, res.status);
+    nameInput.value = '';
+    // The full token is only ever returned here; it isn't stored anywhere it could be read back.
+    $('new-token-value').textContent = res.data.token;
+    $('new-token').hidden = false;
+    $('copy').focus();
+    await loadTokens();
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const copy = $<HTMLButtonElement>('copy');
+    try {
+      await navigator.clipboard.writeText($('new-token-value').textContent ?? '');
+      copy.textContent = copy.dataset.copied ?? '';
+    } catch {
+      // Clipboard blocked: select the token so it can be copied by hand.
+      const range = document.createRange();
+      range.selectNodeContents($('new-token-value'));
+      getSelection()?.removeAllRanges();
+      getSelection()?.addRange(range);
+    }
+  });
+
+  $('done').addEventListener('click', () => {
+    $('new-token-value').textContent = '';
+    $('new-token').hidden = true;
+    $<HTMLButtonElement>('copy').textContent = t.tokens.copy;
+  });
+
+  $('sign-out').addEventListener('click', async () => {
+    await api('/auth/sign-out', { method: 'POST' });
+    toSignIn();
+  });
+
+  void (async () => {
+    const me = await api<{ user: PublicUser }>('/v1/me');
+    $('loading').hidden = true;
+    if (!me.ok) return fail(me.code, me.status);
+    const signedInAs = $('signed-in-as');
+    signedInAs.textContent = format(signedInAs.dataset.template ?? '', { email: me.data.user.email });
+    $('paused').hidden = me.data.user.status !== 'paused';
+    $('account').hidden = false;
+    await loadTokens();
+  })();
+</script>
+
+<style>
+  .tokens {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tokens :global(.token) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .tokens :global(.token div) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .tokens :global(.token .muted) {
+    font-size: 15px;
+  }
+  .new-token {
+    margin-bottom: 24px;
+  }
+  .new-token code {
+    display: block;
+    padding: 12px 16px;
+    border-radius: var(--ff-radius-control);
+    background: var(--ff-chalk-100);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+  }
+</style>
