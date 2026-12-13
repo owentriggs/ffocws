@@ -31,6 +31,7 @@ import {
   type FirmwareImage,
 } from '@/lib/flash'
 import { groupCode, printLabel } from '@/lib/label'
+import { useStaff } from '@/lib/session'
 import { useLoad } from '@/lib/use-load'
 import { cn } from '@/lib/utils'
 
@@ -73,6 +74,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function FlashPage() {
   const supported = typeof navigator !== 'undefined' && 'serial' in navigator
+  const canFlash = useStaff().can('devices.flash')
   const [port, setPort] = useState<SerialPort | null>(null)
   const [chip, setChip] = useState<ChipInfo | null>(null)
   const [current, setCurrent] = useState<DockInfo | null | undefined>(undefined)
@@ -297,6 +299,14 @@ export function FlashPage() {
       ? `${image.name}: ${kb} KB, full image (bootloader, partitions and app) written at 0x0.`
       : `${image.name}: ${kb} KB, app only, written at 0x10000.`
   }, [image])
+
+  if (!canFlash) {
+    return (
+      <Card>
+        <p>Your role can see firmware but can’t flash or register boards. Ask an owner for a role that can.</p>
+      </Card>
+    )
+  }
 
   if (!supported) {
     return (

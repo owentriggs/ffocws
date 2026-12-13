@@ -38,8 +38,10 @@ export function deviceErrorMessage(err: unknown): string {
       return 'The API didn’t accept the firmware version the board reported.'
     case 'invalid_board':
       return 'The API didn’t accept the board type the board reported.'
-    case 'admin_access_required':
-      return 'Admin sign-in is missing or has expired. Reload the page to sign in again, then run registration again.'
+    case 'staff_sign_in_required':
+      return 'Your staff sign-in has expired. Sign in again, then run “Register and pair again”.'
+    case 'forbidden':
+      return 'Your role can’t register boards. Ask an owner for a role that can flash boards.'
     case 'network_error':
       return 'The server didn’t answer, so the board wasn’t registered. Try again.'
     default:

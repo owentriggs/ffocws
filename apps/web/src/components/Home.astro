@@ -7,12 +7,17 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = getMessages(lang);
+// Always the newest APK: GitHub resolves "latest" to the most recent release (.github/workflows/android-release.yml).
+const androidApk = 'https://github.com/owentriggs/ffocws/releases/latest/download/ffocws.apk';
 ---
 <Base lang={lang} title={`ffocws · ${t.welcome.title}`}>
   <h1>{t.welcome.title}</h1>
   <p class="lead">{t.web.tagline}</p>
   <p>{t.welcome.intro}</p>
   <p class="muted">{t.web.comingSoon}</p>
+  <h2>{t.web.androidTitle}</h2>
+  <p><a href={androidApk} download>{t.web.androidDownload}</a></p>
+  <p class="muted">{t.web.androidNote}</p>
   <p><a href={`/${lang}/iphone/`}>{t.web.iphoneTitle}</a></p>
   <p><a href={`/${lang}/sign-in/`}>{t.account.nav.signIn}</a></p>
   <!-- TODO: how it works, help, privacy, terms -->

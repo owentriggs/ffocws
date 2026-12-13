@@ -1,6 +1,6 @@
 // Cloudflare Pages Function: forwards /api/* to the API Worker (API_URL in wrangler.jsonc).
-// Keeping the API on this site's own origin means sign-in cookies stay first-party, and behind
-// Cloudflare Access the Cf-Access-Jwt-Assertion header reaches the API for /admin/* routes.
+// Keeping the API on this site's own origin means the staff sign-in cookie (ffocws_staff) belongs
+// to this site only, and the browser sends it with every /api call.
 // Local dev does the same with the Vite / Astro dev proxy to http://localhost:8787.
 
 type Env = { API_URL?: string };

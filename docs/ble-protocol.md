@@ -78,7 +78,7 @@ BLE `info` replies are not sent back over BLE (Config is write-only): the app re
 
 ## 4. Admin: flash and register a dock
 
-Done on the admin site's Flash page over USB (Web Serial), signed in through Cloudflare Access.
+Done on the admin site's Flash page over USB (Web Serial), signed in with a staff account.
 
 1. **Flash** the chosen firmware release with esptool-js.
 2. **Read the dockId.** Open the serial port at 115200, send `info`, and parse `id=` from the

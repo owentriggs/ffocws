@@ -189,3 +189,50 @@ export const adminAuditLog = sqliteTable('admin_audit_log', {
   detail: text('detail'), // JSON
   ...timestamps,
 });
+
+// ---------------------------------------------------------------- staff (admin sign-in)
+
+/**
+ * Staff roles (decided by Owen; see the admin design's "What each role can do"):
+ * - owner:   everything, including settings, staff and deleting accounts now.
+ * - admin:   customers and devices: pause, suspend, delete after 30 days, flash boards.
+ * - support: view customers, send reset links, pause and resume. No suspend or delete.
+ * - bench:   flash boards and see Devices only.
+ * The permission table lives in services/api/src/lib/staff.ts.
+ */
+export const staffRoles = ['owner', 'admin', 'support', 'bench'] as const;
+
+/** People who sign in to the admin site. Separate from customers: a staff login is never a customer login. */
+export const staffUsers = sqliteTable('staff_users', {
+  id: text('id').primaryKey(),
+  /** Lower-cased. */
+  email: text('email').notNull().unique(),
+  name: text('name').notNull(),
+  role: text('role', { enum: staffRoles }).notNull(),
+  /** PBKDF2 (services/api/src/lib/password.ts). */
+  passwordHash: text('password_hash').notNull(),
+  /** Wrong passwords in a row; reset on success. */
+  failedSignIns: integer('failed_sign_ins').notNull().default(0),
+  /** Sign-in refused until then, after too many wrong passwords. */
+  lockedUntil: integer('locked_until', { mode: 'timestamp_ms' }),
+  /** Set when an owner removes someone's access; they can't sign in while set. */
+  disabledAt: integer('disabled_at', { mode: 'timestamp_ms' }),
+  lastActiveAt: integer('last_active_at', { mode: 'timestamp_ms' }),
+  ...timestamps,
+});
+
+/** Admin sign-in sessions. The id is the SHA-256 of the cookie's token. */
+export const staffSessions = sqliteTable(
+  'staff_sessions',
+  {
+    id: text('id').primaryKey(),
+    staffId: text('staff_id')
+      .notNull()
+      .references(() => staffUsers.id, { onDelete: 'cascade' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }).notNull(),
+    userAgent: text('user_agent'),
+    ...timestamps,
+  },
+  (t) => [index('staff_sessions_staff_idx').on(t.staffId)],
+);

@@ -69,7 +69,7 @@ export async function imageFromRelease(release: FirmwareRelease): Promise<Firmwa
   }
   const type = res.headers.get('Content-Type') ?? ''
   if (res.status === 404 || res.status === 405 || (res.ok && type.includes('json'))) throw new HostedImageUnavailableError()
-  if (res.status === 401) throw new Error('Admin sign-in has expired. Reload the page to sign in again.')
+  if (res.status === 401) throw new Error('Your staff sign-in has expired. Sign in again.')
   if (!res.ok) throw new Error(`Couldn’t download the firmware (HTTP ${res.status}).`)
   const data = new Uint8Array(await res.arrayBuffer())
   const sha256 = await sha256Hex(data)

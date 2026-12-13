@@ -3,8 +3,7 @@ declare namespace Cloudflare {
     DB: D1Database;
     FIRMWARE: R2Bucket;
     CORS_ORIGINS: string;
-    ACCESS_TEAM_DOMAIN: string;
-    ACCESS_AUD: string;
+    STAFF_SETUP_TOKEN?: string;
     APP_URL: string;
     EMAIL_FROM: string;
     EMAIL_TRANSPORT: string;

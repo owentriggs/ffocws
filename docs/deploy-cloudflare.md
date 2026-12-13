@@ -6,11 +6,11 @@ Until the domain is bought, everything runs on Cloudflare's free test addresses:
 |---|---|---|
 | API (`services/api`) | Worker, with D1 (database) and R2 (firmware files) | `https://ffocws-api.<your-subdomain>.workers.dev` |
 | Website (`apps/web`) | Pages project | `https://ffocws-web.pages.dev` |
-| Admin (`apps/admin`) | Pages project, later behind Cloudflare Access | `https://ffocws-admin.pages.dev` |
+| Admin (`apps/admin`) | Pages project, with its own staff sign-in | `https://ffocws-admin.pages.dev` |
 
 The website and admin never call the `workers.dev` address from the browser. Each has a small Pages
 Function (`functions/api/[[path]].ts`) that forwards `/api/*` to the API. That keeps sign-in cookies
-first-party, and lets Cloudflare Access hand the admin's identity to the API. The API address is set
+first-party (the admin's staff sign-in cookie belongs to the admin site only). The API address is set
 once, in `API_URL` in each app's `wrangler.jsonc`.
 
 **How deploys work.** First deploys are run from your PC with Wrangler (direct upload). After that,
@@ -90,21 +90,27 @@ No email is sent yet: `EMAIL_TRANSPORT` is `"console"`, so links are printed in 
    (The website's sign-in pages aren't built yet, so the link itself opens a 404 for now.)
    You can also see logs in the dashboard: **Workers & Pages → ffocws-api → Logs**.
 
-## 7. Lock the admin with Cloudflare Access (can wait until after the first test)
+## 7. Make the first admin owner
 
-Until this is done the admin page is public, but it has no customer data and every API `/admin/*`
-route stays refused (they need an Access sign-in). Do this before admin shows real data.
+The admin has its own sign-in page (no Cloudflare Access needed). Staff accounts live in D1, with
+the roles Owner, Admin, Support and Bench. Until an owner exists, nobody can sign in and every
+API `/admin/*` route answers `401`. The first owner is made once, on the admin sign-in page, with a
+one-time setup code that only you know:
 
-1. Dashboard → **Zero Trust**. Pick a team name (this makes `https://<team>.cloudflareaccess.com`)
-   and the **Free** plan (up to 50 users; it may ask for a payment method).
-2. **Access → Applications → Add an application → Self-hosted**.
-   - Name: `ffocws admin`. Public hostname: `ffocws-admin.pages.dev`.
-   - Add a second hostname `*.ffocws-admin.pages.dev` so preview deploys are locked too.
-   - Policy: **Allow**, include **Emails** = your email address. Identity: the default one-time PIN is fine.
-3. Open the application again and copy its **Application Audience (AUD) Tag**.
-4. In `services/api/wrangler.jsonc` set `"ACCESS_TEAM_DOMAIN": "https://<team>.cloudflareaccess.com"`
-   and `"ACCESS_AUD": "<the AUD tag>"`, then `pnpm run deploy` in `services/api` and commit.
-5. Open `https://ffocws-admin.pages.dev` in a private window: you should get the Access sign-in page.
+1. Make a long random code:
+   ```
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   ```
+2. In `services/api`, store it as a secret (paste the code when asked):
+   ```
+   pnpm exec wrangler secret put STAFF_SETUP_TOKEN
+   ```
+3. Open `https://ffocws-admin.pages.dev`. It shows **Set up the first owner**: enter the setup code,
+   your name, email and a password of at least 12 characters. You're signed in as Owner.
+4. Setup closes for good once one staff account exists. You can delete the secret afterwards
+   (`pnpm exec wrangler secret delete STAFF_SETUP_TOKEN`); it's harmless if left.
+5. Add other staff under **Settings → Staff and roles**, each with a temporary password that you
+   pass on to them; they change it from the same page after signing in.
 
 ## 8. Let GitHub deploy for you (optional, after the first manual deploy)
 
@@ -122,7 +128,7 @@ route stays refused (they need an Access sign-in). Do this before admin shows re
 - Add the domain to Cloudflare (DNS there). Attach custom domains: root and `www` to the
   `ffocws-web` Pages project, `admin.` to `ffocws-admin`, and `api.` to the `ffocws-api` Worker.
 - Update: `site` in `apps/web/astro.config.mjs`; `API_URL` in both apps' `wrangler.jsonc`;
-  `CORS_ORIGINS`, `APP_URL` and `EMAIL_FROM` in `services/api/wrangler.jsonc`; the Access application's hostname.
+  `CORS_ORIGINS`, `APP_URL` and `EMAIL_FROM` in `services/api/wrangler.jsonc`.
 - Email: verify the domain in Resend (SPF/DKIM records in Cloudflare DNS), then in `services/api`
   run `pnpm exec wrangler secret put RESEND_API_KEY`, set `"EMAIL_TRANSPORT": "resend"` and deploy.
   The key only ever goes in as a Wrangler secret, never in a file in the repo.

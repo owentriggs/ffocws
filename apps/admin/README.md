@@ -9,40 +9,27 @@ pnpm typecheck
 pnpm build
 ```
 
-## How admin calls are authenticated
+## Signing in
 
-The browser only calls `/api/admin/...` on the admin site's own origin (`src/lib/api.ts`).
+The admin has its own sign-in page (`src/pages/SignInPage.tsx`); there is no Cloudflare Access.
+Staff accounts are separate from customer accounts and live in the API's D1 database.
 
-- **Deployed** (`ffocws-admin.pages.dev`): Cloudflare Access protects the whole site. Once you've
-  signed in, Access adds a signed `Cf-Access-Jwt-Assertion` header to every request, the Pages
-  Function (`functions/api/[[path]].ts`) forwards it to the API Worker, and the API checks it
-  against `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` (see `docs/deploy-cloudflare.md`, step 7). There
-  is nothing to configure in the admin app. If the Access session expires, the API answers
-  `admin_access_required` and the page asks you to reload.
-- **Local dev**: there is no Access in front of `localhost`, so the Vite dev proxy adds the header
-  for you from `ADMIN_ACCESS_JWT`. The local API still verifies it for real, so:
-  1. In `services/api/.dev.vars`, set the same values as production:
-     ```
-     ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com
-     ACCESS_AUD=<the admin application's AUD tag>
-     ```
-  2. Get a token for the admin application with
-     [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/):
-     ```sh
-     cloudflared access login https://ffocws-admin.pages.dev
-     cloudflared access token -app=https://ffocws-admin.pages.dev
-     ```
-  3. Put it in `apps/admin/.env.local` (git-ignored), then restart `pnpm dev`:
-     ```
-     ADMIN_ACCESS_JWT=eyJ...
-     ```
-     The token lasts as long as the Access application's session duration (24 hours by default);
-     repeat step 2 when calls start failing with "Admin sign-in is missing or has expired".
-
-  To point local admin at the deployed API instead of `wrangler dev`, also set
-  `ADMIN_API_URL=https://ffocws-api.<subdomain>.workers.dev` in `.env.local`.
-
-Never commit a token: `.env.local` is covered by `.gitignore` (`*.local`, `.env.*`).
+- **Sign in** with your staff email and password. The API sets an HttpOnly, `SameSite=Strict`
+  cookie (`ffocws_staff`) on this site's own origin, because the browser only ever calls
+  `/api/...` here and the Pages Function (`functions/api/[[path]].ts`) forwards it to the API.
+  Sessions end after 12 hours idle and 7 days at most. Five wrong passwords lock the account for
+  15 minutes.
+- **First owner**: while no staff account exists, the page shows **Set up the first owner** instead.
+  It needs the setup code from the API's `STAFF_SETUP_TOKEN` secret (see `docs/deploy-cloudflare.md`,
+  step 7). Setup closes for good once there's one staff account.
+- **Roles**: Owner, Admin, Support and Bench. The sidebar and the customer actions only show what
+  your role can do, and the API checks every call again (`services/api/src/lib/staff.ts`).
+  Owners add staff, change roles, reset passwords and remove access under **Settings → Staff and
+  roles**. Everyone changes their own password under **Settings → Your account**.
+- **Local dev**: run the API with `pnpm dev:api`, then `pnpm dev` here. For the first owner locally,
+  put `STAFF_SETUP_TOKEN=<any code>` in `services/api/.dev.vars` and apply migrations with
+  `pnpm --filter @ffocws/api db:migrate:local`. To point local admin at the deployed API instead,
+  set `ADMIN_API_URL=https://ffocws-api.<subdomain>.workers.dev` in `.env.local`.
 
 ## Flashing a board (Flash a board page)
 

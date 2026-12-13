@@ -1,10 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { call, env, signUp } from './helpers';
-import { adminCall, mockAccessCerts } from './admin-helpers';
+import { adminCall } from './admin-helpers';
 import { MAX_FAILED_PAIR_ATTEMPTS } from '../src/lib/devices';
 
-beforeEach(mockAccessCerts);
-afterEach(() => vi.restoreAllMocks());
 
 let n = 0;
 /** A fresh 12-hex dockId per call. */
@@ -32,7 +30,7 @@ describe('admin registers a board after flashing', () => {
       board: 'FfocwsB-1',
       feedback: 'buzzer',
       firmwareVersion: '0.1.0',
-      flashedBy: 'owen@example.test',
+      flashedBy: expect.stringMatching(/^owner-.+@ffocws\.test$/),
       owner: null,
       pairedAt: null,
     });
