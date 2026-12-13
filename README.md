@@ -95,7 +95,7 @@ Made (reversible defaults are marked *default*; say if you want any changed):
 10. **Account pause** (Owen, 13 Dec 2026): the customer can still sign in, but session syncing and the dock are off until the account is resumed; all data is kept. Suspend blocks sign-in and signs them out (admin only, reversible). Delete removes the account and its data after 30 days (or at once).
 11. **Email** (Owen, 13 Dec 2026): Resend sends reset and welcome emails, in the customer's language. The domain will be registered and run on Cloudflare (DNS there, plus Resend's SPF/DKIM records).
 12. **iPhone Shortcut sign-in** (Owen, 13 Dec 2026): the user signs in on the website, makes a personal token on their account page, and pastes it into the Shortcut once when adding it. Tokens can be revoked from the account page. See `shortcuts/README.md`.
-13. **Dock pairing** (Owen, 13 Dec 2026): each board gets a 6-digit pairing code when it is flashed. Admin shows it (to print or stick on the board) and records it; the Android app asks for it to pair. See `docs/ble-protocol.md`.
+13. **Dock pairing** (Owen, 13 Dec 2026): each board gets a 6-digit pairing code when it is flashed. Admin shows it once (to print or stick on the board) and the API keeps only a hash of it; the Android app asks for it to pair. See `docs/ble-protocol.md`.
 
 Still open for Owen:
 

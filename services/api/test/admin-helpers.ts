@@ -46,7 +46,7 @@ export async function accessJwt(email = 'owen@example.test', overrides: Record<s
 
 export async function adminCall(path: string, body?: unknown, jwt?: string) {
   return call(`/admin${path}`, {
-    method: body === undefined && !path.match(/\/(pause|suspend|resume|delete|password-help)$/) ? 'GET' : 'POST',
+    method: body === undefined && !path.match(/\/(pause|suspend|resume|delete|password-help|setup-code|unpair)$/) ? 'GET' : 'POST',
     body,
     headers: { 'Cf-Access-Jwt-Assertion': jwt ?? (await accessJwt()) },
   });

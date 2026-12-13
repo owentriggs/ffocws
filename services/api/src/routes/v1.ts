@@ -3,25 +3,45 @@
  * only the ones marked `allowPat`.
  *
  *   GET    /v1/me                    session or token
- *   PATCH  /v1/me                    { language }
+ *   PATCH  /v1/me                    { name?, language? }
  *   PUT    /v1/me/password           { currentPassword?, newPassword }  (signs out other sessions)
  *   GET    /v1/me/tokens             list personal access tokens
  *   POST   /v1/me/tokens             { name } -> the token, shown this once
  *   DELETE /v1/me/tokens/:id         revoke
- *   POST   /v1/sessions              { sessions: [...] } focus sessions, session or token; refused while paused
+ *   GET    /v1/devices               my docks
+ *   POST   /v1/devices/pair          { deviceId, setupCode } pair a dock to this account; refused while paused
+ *   GET    /v1/devices/:id
+ *   PATCH  /v1/devices/:id           { name?, feedback?, firmwareVersion? } what the app read from the dock; refused while paused
+ *   DELETE /v1/devices/:id           unpair (the app sends "forget" to the dock first)
+ *   GET    /v1/sessions?limit=&before=   my focus sessions, newest first
+ *   POST   /v1/sessions              { sessions: [...] } start/end focus sessions, session or token; refused while paused
+ *
+ * The dock side of pairing and sessions is docs/ble-protocol.md.
  */
-import { Hono } from 'hono';
-import { and, desc, eq, isNull, count, sql } from 'drizzle-orm';
-import { focusSessions, personalAccessTokens, sessionEndReasons, users } from '@ffocws/db';
+import { Hono, type Context } from 'hono';
+import { and, desc, eq, inArray, isNull, count, sql } from 'drizzle-orm';
+import type { BatchItem } from 'drizzle-orm/batch';
+import { devices, focusSessions, personalAccessTokens, sessionEndReasons, users } from '@ffocws/db';
 import { getMessages, isLanguage } from '@ffocws/i18n';
 import type { AppEnv } from '../env';
 import { getDb } from '../lib/db';
 import { ApiError, badRequest } from '../lib/errors';
-import { readJson, parseLanguage, parseNewPassword, parseString } from '../lib/validate';
+import { readJson, parseLanguage, parseNewPassword, parseOptionalName, parseString } from '../lib/validate';
 import { hashPassword, verifyPassword } from '../lib/password';
 import { newId, randomToken, sha256Hex, TOKEN_PREFIX } from '../lib/tokens';
 import { publicUser, revokeAllSessions } from '../lib/accounts';
 import { requireAuth, requireSyncAllowed } from '../middleware/auth';
+import {
+  customerDeviceView,
+  parseDeviceId,
+  parseFeedback,
+  parseFirmwareVersion,
+  parseSetupCode,
+  pairDevice,
+  unpairDevice,
+  type DeviceRow,
+} from '../lib/devices';
+import { listSessions, parsePage } from '../lib/sessions';
 
 export const v1 = new Hono<AppEnv>();
 
@@ -42,10 +62,11 @@ v1.get('/me', requireAuth({ allowPat: true }), (c) => c.json({ user: publicUser(
 v1.patch('/me', requireAuth(), async (c) => {
   const body = await readJson(c);
   const language = parseLanguage(body.language);
-  if (!language) throw badRequest('nothing_to_update');
+  const name = parseOptionalName(body.name);
+  if (!language && name === undefined) throw badRequest('nothing_to_update');
   const user = await getDb(c.env.DB)
     .update(users)
-    .set({ language })
+    .set({ ...(language && { language }), ...(name !== undefined && { name }) })
     .where(eq(users.id, c.get('user').id))
     .returning()
     .get();
@@ -130,9 +151,80 @@ v1.delete('/me/tokens/:id', requireAuth(), async (c) => {
   return c.body(null, 204);
 });
 
+// ---------------------------------------------------------------- docks
+
+v1.get('/devices', requireAuth(), async (c) => {
+  const rows = await getDb(c.env.DB)
+    .select()
+    .from(devices)
+    .where(eq(devices.userId, c.get('user').id))
+    .orderBy(devices.pairedAt);
+  return c.json({ devices: rows.map(customerDeviceView) });
+});
+
+/** See pairDevice (lib/devices.ts) for every answer. */
+v1.post('/devices/pair', requireAuth(), requireSyncAllowed, async (c) => {
+  const body = await readJson(c);
+  const deviceId = parseDeviceId(body.deviceId);
+  const code = parseSetupCode(body.setupCode);
+  const { device, created } = await pairDevice(getDb(c.env.DB), c.get('user').id, deviceId, code);
+  return c.json({ device: customerDeviceView(device) }, created ? 201 : 200);
+});
+
+/** One of my docks, or 404 (also for docks that exist but belong to someone else). */
+async function myDevice(c: Context<AppEnv>): Promise<DeviceRow> {
+  let id: string;
+  try {
+    id = parseDeviceId(c.req.param('id'));
+  } catch {
+    throw new ApiError(404, 'not_found');
+  }
+  const device = await getDb(c.env.DB).query.devices.findFirst({
+    where: and(eq(devices.id, id), eq(devices.userId, c.get('user').id)),
+  });
+  if (!device) throw new ApiError(404, 'not_found');
+  return device;
+}
+
+v1.get('/devices/:id', requireAuth(), async (c) => c.json({ device: customerDeviceView(await myDevice(c)) }));
+
+/** The app reports what it read from the dock (Info) and the owner's name for it. Marks it seen. */
+v1.patch('/devices/:id', requireAuth(), requireSyncAllowed, async (c) => {
+  const device = await myDevice(c);
+  const body = await readJson(c);
+  const name = parseOptionalName(body.name);
+  const feedback = body.feedback === undefined ? undefined : parseFeedback(body.feedback);
+  const firmwareVersion = body.firmwareVersion === undefined ? undefined : parseFirmwareVersion(body.firmwareVersion);
+  const updated = await getDb(c.env.DB)
+    .update(devices)
+    .set({
+      ...(name !== undefined && { name }),
+      ...(feedback && { feedback }),
+      ...(firmwareVersion && { firmwareVersion }),
+      lastSeenAt: new Date(),
+    })
+    .where(and(eq(devices.id, device.id), eq(devices.userId, c.get('user').id)))
+    .returning()
+    .get();
+  if (!updated) throw new ApiError(404, 'not_found');
+  return c.json({ device: customerDeviceView(updated) });
+});
+
+/** Unpair. Works while paused too, so a customer can always give a dock away. */
+v1.delete('/devices/:id', requireAuth(), async (c) => {
+  const device = await myDevice(c);
+  await unpairDevice(getDb(c.env.DB), device.id);
+  return c.body(null, 204);
+});
+
 // ---------------------------------------------------------------- focus sessions (sync)
 
 const MAX_BATCH = 100;
+
+v1.get('/sessions', requireAuth(), async (c) => {
+  const page = parsePage({ limit: c.req.query('limit'), before: c.req.query('before') });
+  return c.json(await listSessions(getDb(c.env.DB), { userId: c.get('user').id }, page));
+});
 
 function parseTime(value: unknown, code: string): Date {
   const d = typeof value === 'number' ? new Date(value) : typeof value === 'string' ? new Date(value) : null;
@@ -141,8 +233,14 @@ function parseTime(value: unknown, code: string): Date {
 }
 
 /**
- * Upsert focus sessions by the id the phone made, so retries never duplicate.
- * A session id that belongs to another account is left alone.
+ * Start and end focus sessions (docs/ble-protocol.md, "Focus sessions"). Upserts by the id the
+ * phone made, so retries never duplicate:
+ * - start: `{ id, startedAt, deviceId? }` when the dock reports placed;
+ * - end:   the same id with `endedAt` and `endReason` when it reports lifted.
+ * Once a session has ended, a late retry of its start does not reopen it. `deviceId` links the
+ * session to one of the caller's docks; a dock that isn't paired to this account is ignored
+ * (stored as null) so a queued session never gets stuck. A session id that belongs to another
+ * account is left alone.
  */
 v1.post('/sessions', requireAuth({ allowPat: true }), requireSyncAllowed, async (c) => {
   const body = await readJson(c);
@@ -150,8 +248,9 @@ v1.post('/sessions', requireAuth({ allowPat: true }), requireSyncAllowed, async 
     throw badRequest('invalid_sessions');
   }
   const userId = c.get('user').id;
+  const db = getDb(c.env.DB);
   const now = new Date();
-  const rows = body.sessions.map((raw: unknown) => {
+  const parsed = (body.sessions as unknown[]).map((raw) => {
     if (!raw || typeof raw !== 'object') throw badRequest('invalid_sessions');
     const s = raw as Record<string, unknown>;
     const id = parseString(s.id, 'invalid_session_id', 64);
@@ -162,10 +261,11 @@ v1.post('/sessions', requireAuth({ allowPat: true }), requireSyncAllowed, async 
     if (endReason !== null && !(sessionEndReasons as readonly unknown[]).includes(endReason)) {
       throw badRequest('invalid_end_reason');
     }
+    const deviceId = s.deviceId == null ? null : parseDeviceId(s.deviceId);
     return {
       id,
       userId,
-      dockId: null, // Set once dock pairing is built.
+      deviceId,
       startedAt,
       endedAt,
       durationSeconds: endedAt ? Math.round((endedAt.getTime() - startedAt.getTime()) / 1000) : null,
@@ -173,8 +273,20 @@ v1.post('/sessions', requireAuth({ allowPat: true }), requireSyncAllowed, async 
       createdAt: now,
     };
   });
-  const db = getDb(c.env.DB);
-  const statements = rows.map((r) =>
+  // Only link docks this account owns now.
+  const named = [...new Set(parsed.flatMap((r) => (r.deviceId ? [r.deviceId] : [])))];
+  const owned = named.length
+    ? new Set(
+        (
+          await db
+            .select({ id: devices.id })
+            .from(devices)
+            .where(and(inArray(devices.id, named), eq(devices.userId, userId)))
+        ).map((d) => d.id),
+      )
+    : new Set<string>();
+  const rows = parsed.map((r) => ({ ...r, deviceId: r.deviceId && owned.has(r.deviceId) ? r.deviceId : null }));
+  const statements: BatchItem<'sqlite'>[] = rows.map((r) =>
     db
       .insert(focusSessions)
       .values(r)
@@ -182,13 +294,17 @@ v1.post('/sessions', requireAuth({ allowPat: true }), requireSyncAllowed, async 
         target: focusSessions.id,
         set: {
           startedAt: sql`excluded.started_at`,
-          endedAt: sql`excluded.ended_at`,
-          durationSeconds: sql`excluded.duration_seconds`,
-          endReason: sql`excluded.end_reason`,
+          deviceId: sql`coalesce(excluded.device_id, ${focusSessions.deviceId})`,
+          endedAt: sql`coalesce(excluded.ended_at, ${focusSessions.endedAt})`,
+          durationSeconds: sql`coalesce(excluded.duration_seconds, ${focusSessions.durationSeconds})`,
+          endReason: sql`coalesce(excluded.end_reason, ${focusSessions.endReason})`,
         },
         setWhere: sql`${focusSessions.userId} = excluded.user_id`,
       }),
   );
-  await db.batch(statements as [(typeof statements)[number], ...typeof statements]);
+  if (owned.size) {
+    statements.push(db.update(devices).set({ lastSeenAt: now }).where(inArray(devices.id, [...owned])));
+  }
+  await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
   return c.json({ received: rows.length });
 });

@@ -15,6 +15,13 @@
       "when": 1797172048987,
       "tag": "0001_accounts_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797185343846,
+      "tag": "0002_devices_pairing",
+      "breakpoints": true
     }
   ]
 }
