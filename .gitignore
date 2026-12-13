@@ -21,6 +21,7 @@ local.properties
 .wrangler/
 .dev.vars
 .dev.vars.*
+!.dev.vars.example
 
 # PlatformIO
 firmware/**/.pio/
@@ -35,3 +36,9 @@ firmware/**/.vscode/
 .DS_Store
 *.log
 .idea/
+
+# Archives, git bundles and key files (transfer copies, never committed)
+*.tgz
+*.tar.gz
+*.bundle
+*.pem

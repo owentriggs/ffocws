@@ -58,16 +58,11 @@ After changing `packages/db/src/schema.ts`, run `pnpm --filter @ffocws/api db:ge
 
 ## Cloudflare setup (free plan)
 
-1. Create a Cloudflare account, then sign in from the repo: `npx wrangler login`.
-2. Database: `npx wrangler d1 create ffocws-db`, then paste the printed `database_id` into
-   `services/api/wrangler.jsonc`. Apply migrations with `pnpm --filter @ffocws/api db:migrate:remote`.
-3. Firmware storage: `npx wrangler r2 bucket create ffocws-firmware`.
-4. Deploy: `pnpm --filter @ffocws/api deploy`, `pnpm --filter @ffocws/web deploy`,
-   `pnpm --filter @ffocws/admin deploy`. Each is a Worker; web and admin are static assets (free).
-5. Admin lock: in Zero Trust → Access → Applications, add a self-hosted app for the admin hostname
-   (and the API's `/admin/*` path), allow only your email, then set `ACCESS_TEAM_DOMAIN` and
-   `ACCESS_AUD` in `services/api/wrangler.jsonc`. Access is free for up to 50 users.
-6. Custom domains: add the domain to Cloudflare and attach `api.`, `admin.` and the root to the Workers.
+Step-by-step guide: [`docs/deploy-cloudflare.md`](docs/deploy-cloudflare.md). Until the domain is bought,
+the API runs on `ffocws-api.<subdomain>.workers.dev` and the website and admin on
+`ffocws-web.pages.dev` and `ffocws-admin.pages.dev` (Cloudflare Pages). The website and admin reach the
+API through their own `/api` path (a small Pages Function), set by `API_URL` in each app's `wrangler.jsonc`.
+GitHub Actions checks every push and, once two repository secrets are set, deploys `main`.
 
 Free-plan limits to keep in mind: 100,000 Worker requests a day, 10 ms CPU per request (why
 passwords use PBKDF2, see `services/api/src/lib/password.ts`), D1 500 MB per database, R2 10 GB.
@@ -104,6 +99,6 @@ Made (reversible defaults are marked *default*; say if you want any changed):
 
 Still open for Owen:
 
-- **Domain name.** Not bought yet. Placeholders to replace once it is: `site` in `apps/web/astro.config.mjs`, and in `services/api/wrangler.jsonc` `CORS_ORIGINS`, `APP_URL` (where email links point) and `EMAIL_FROM` (the Resend sender).
-- **Resend API key.** Make a Resend account, verify the domain there, then `npx wrangler secret put RESEND_API_KEY`. Until then, local dev prints email links in the terminal (`EMAIL_TRANSPORT=console` in `.dev.vars`).
+- **Domain name.** Not bought yet; testing runs on `*.pages.dev` and `*.workers.dev`. Placeholders to replace once it is: `site` in `apps/web/astro.config.mjs`, `API_URL` in `apps/web` and `apps/admin` `wrangler.jsonc`, and in `services/api/wrangler.jsonc` `CORS_ORIGINS`, `APP_URL` (where email links point) and `EMAIL_FROM` (the Resend sender).
+- **Resend API key.** Make a Resend account, verify the domain there, then `pnpm exec wrangler secret put RESEND_API_KEY` in `services/api` and set `EMAIL_TRANSPORT` to `"resend"`. Until then email links are printed to the logs, both locally and on the deployed API (`EMAIL_TRANSPORT=console`).
 - **Android application id.** The placeholder is `com.example.ffocws` (in `apps/android/app/build.gradle.kts`), which Google Play refuses on purpose. Choose the real id before the first Play upload: it can never change after that. A Google Play developer account costs $25 once. (The Kotlin package name inside the code, `cymru.ffocws.app`, is not visible to users and can be renamed any time in Android Studio.)

@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "deploy": "vite build && wrangler deploy"
+    "deploy": "vite build && wrangler pages deploy"
   },
   "dependencies": {
     "@ffocws/tokens": "workspace:*",

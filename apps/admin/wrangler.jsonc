@@ -1,7 +1,15 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Admin SPA on Workers static assets. Put admin.<domain> behind Cloudflare Access (Zero Trust > Access > Applications).
+  // Admin SPA on Cloudflare Pages (free), at https://ffocws-admin.pages.dev for testing.
+  // Put it behind Cloudflare Access (Zero Trust > Access > Applications): see docs/deploy-cloudflare.md.
+  // Deploy: `pnpm run deploy` here (builds, then `wrangler pages deploy`).
   "name": "ffocws-admin",
+  "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+  "vars": {
+    // The deployed API, e.g. "https://ffocws-api.<your-subdomain>.workers.dev" (printed by the API deploy).
+    // functions/api/[[path]].ts forwards /api/* here, so the browser only ever talks to this site.
+    // TODO: https://api.<domain> once the domain is bought.
+    "API_URL": ""
+  }
 }

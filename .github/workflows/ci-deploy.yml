@@ -1,0 +1,65 @@
+# Checks every push and pull request. On main, also deploys to Cloudflare once the
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets are set (see docs/deploy-cloudflare.md).
+# Until then the deploy job is skipped, not failed.
+name: CI and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  cloudflare-ready:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.secrets.outputs.ready }}
+    steps:
+      - id: secrets
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Cloudflare deploy skipped: CLOUDFLARE_API_TOKEN is not set"; echo "ready=no" >> "$GITHUB_OUTPUT"; fi
+
+  deploy:
+    needs: [check, cloudflare-ready]
+    if: needs.cloudflare-ready.outputs.ready == 'yes' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: API database migrations (D1)
+        run: pnpm --filter @ffocws/api run db:migrate:remote
+      - name: API (Worker)
+        run: pnpm --filter @ffocws/api run deploy
+      - name: Website (Pages)
+        run: pnpm --filter @ffocws/web run deploy
+      - name: Admin (Pages)
+        run: pnpm --filter @ffocws/admin run deploy

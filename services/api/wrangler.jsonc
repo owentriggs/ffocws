@@ -21,18 +21,22 @@
   "r2_buckets": [{ "binding": "FIRMWARE", "bucket_name": "ffocws-firmware" }],
 
   "vars": {
-    // Allowed browser origins for CORS (comma separated). TODO: add https://<domain> and admin.<domain> once bought.
-    "CORS_ORIGINS": "http://localhost:4321,http://localhost:5173",
+    // Allowed browser origins (comma separated). Also the CSRF allow-list for cookie sign-in.
+    // The website and admin call the API through their own /api proxy, so these are their own addresses.
+    // Testing: the *.pages.dev addresses. If Cloudflare gave a project a different address, change it here.
+    // TODO: add https://<domain> and https://admin.<domain> once the domain is bought.
+    "CORS_ORIGINS": "https://ffocws-web.pages.dev,https://ffocws-admin.pages.dev,http://localhost:4321,http://localhost:5173",
     // Cloudflare Access team domain, e.g. "https://<team>.cloudflareaccess.com". Empty = admin routes stay locked.
     "ACCESS_TEAM_DOMAIN": "",
+    // Application Audience (AUD) tag of the Access application that protects admin.
     "ACCESS_AUD": "",
     // Website base URL that sign-in and reset emails link to. TODO: https://<domain> once bought.
-    "APP_URL": "http://localhost:4321",
+    "APP_URL": "https://ffocws-web.pages.dev",
     // Resend sender. TODO: "ffocws <hello@<domain>>" once the domain is verified in Resend.
     "EMAIL_FROM": "ffocws <onboarding@resend.dev>",
-    // "resend" sends real email (needs the RESEND_API_KEY secret). For local dev without a key,
-    // put EMAIL_TRANSPORT=console in .dev.vars and the links are printed in the terminal instead.
-    "EMAIL_TRANSPORT": "resend"
+    // "console" prints email links to the Worker logs (`wrangler tail`) instead of sending them.
+    // TODO: "resend" once RESEND_API_KEY is set with `wrangler secret put RESEND_API_KEY`.
+    "EMAIL_TRANSPORT": "console"
   },
 
   // Daily clean-up (accounts pending deletion for 30 days, and so on).

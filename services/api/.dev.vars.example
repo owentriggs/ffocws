@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local dev (never committed). These override wrangler.jsonc locally.
+# Print email links in the terminal instead of sending them:
+EMAIL_TRANSPORT=console
+# Email links open the local website:
+APP_URL=http://localhost:4321
+# Only needed to send real email locally:
+# RESEND_API_KEY=
