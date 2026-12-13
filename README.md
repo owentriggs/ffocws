@@ -76,7 +76,7 @@ passwords use PBKDF2, see `services/api/src/lib/password.ts`), D1 500 MB per dat
 | Website | Builds. Language redirect, `/cy/` and `/en/` home pages, iPhone Shortcut page (no Shortcut yet). |
 | Admin | Builds. Sidebar + tabs shell themed to ffocws; Flash a board → Connect reads chip and MAC over Web Serial. |
 | Android | Skeleton written: language picker, DND access and toggle, BLE scan for the dock, wireless-charging check. Not built yet: the first Android Studio sync is its first build. |
-| Firmware | Skeleton written: PN532 tag presence with debounce, buzzer/LED feedback, BLE state notify, serial/BLE config. Not compiled yet: run `pio run`. |
+| Firmware | Builds (`pio run`, also in CI). PN532 tag presence with place/lift debounce, BLE passkey pairing with the 6-digit setup code, State notify, serial/BLE config, buzzer/LED feedback saved in NVS, one flashable `firmware.factory.bin`. Not yet run on a board: see the hardware checklist in `firmware/FfocwsB-1/README.md`. |
 | iPhone Shortcuts | Approach and limits written up in `shortcuts/README.md`; Shortcut not built. |
 
 ## Decisions
