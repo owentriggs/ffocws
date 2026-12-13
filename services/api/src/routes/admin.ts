@@ -1,5 +1,6 @@
 /**
- * Admin API, behind Cloudflare Access (see lib/access.ts). Every change is written to admin_audit_log.
+ * Admin API, for signed-in staff (routes/staff.ts). Each route checks the staff member's role
+ * (lib/staff.ts has the table). Every change is written to admin_audit_log.
  *
  *   GET  /admin/users?q=&status=&limit=     find customers by email or name; statusCounts for the filter tabs
  *   GET  /admin/users/:id                    account, counts, docks, recent focus sessions
@@ -16,6 +17,7 @@
  *   POST /admin/devices/:id/setup-code       new setup code (shown once); send it to the board with pair=
  *   POST /admin/devices/:id/unpair { reason? }   release it from its owner
  *   GET  /admin/firmware
+ *   /admin/staff/...                              managing staff (owners only, routes/staff.ts)
  */
 import { Hono, type Context } from 'hono';
 import { and, count, desc, eq, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
@@ -30,7 +32,6 @@ import {
 import type { AppEnv, UserRow } from '../env';
 import { getDb } from '../lib/db';
 import { ApiError, badRequest } from '../lib/errors';
-import { verifyAccessJwt } from '../lib/access';
 import { deleteUserNow, sendEmailLink, setStatus } from '../lib/accounts';
 import {
   formatMac,
@@ -45,21 +46,16 @@ import {
 } from '../lib/devices';
 import { listSessions, parsePage, sessionTotals } from '../lib/sessions';
 import { readJson } from '../lib/validate';
+import type { Permission } from '../lib/staff';
+import { assertCan, requirePermission, requireStaff } from '../middleware/staff';
+import { staffManage } from './staff';
 
 export const admin = new Hono<AppEnv>();
 
-admin.use('*', async (c, next) => {
-  const token = c.req.header('Cf-Access-Jwt-Assertion');
-  if (!c.env.ACCESS_TEAM_DOMAIN || !c.env.ACCESS_AUD || !token) {
-    return c.json({ error: 'admin_access_required' }, 401);
-  }
-  const email = await verifyAccessJwt(token, c.env.ACCESS_TEAM_DOMAIN, c.env.ACCESS_AUD);
-  if (!email) return c.json({ error: 'admin_access_required' }, 401);
-  c.set('adminEmail', email);
-  await next();
-});
+admin.use('*', requireStaff);
+admin.route('/staff', staffManage);
 
-admin.get('/firmware', async (c) => {
+admin.get('/firmware', requirePermission('firmware.view'), async (c) => {
   const db = getDb(c.env.DB);
   const rows = await db.select().from(firmwareReleases).orderBy(desc(firmwareReleases.createdAt)).limit(50);
   return c.json({ releases: rows });
@@ -81,6 +77,9 @@ const adminUserView = (u: UserRow) => ({
   lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
   createdAt: u.createdAt.toISOString(),
 });
+
+admin.use('/users/*', requirePermission('customers.view'));
+admin.use('/users', requirePermission('customers.view'));
 
 admin.get('/users', async (c) => {
   const q = c.req.query('q')?.trim().toLowerCase();
@@ -186,9 +185,23 @@ const transitions = {
   resume: { from: ['paused', 'suspended', 'pending_deletion'], to: 'active' },
 } as const;
 
+/**
+ * Who may take each action. Resuming needs the permission that matches what is being undone,
+ * so Support can resume a paused account but not a suspended one.
+ */
+function permissionFor(action: keyof typeof transitions, from: UserRow['status']): Permission {
+  if (action === 'pause') return 'customers.pause';
+  if (action === 'suspend') return 'customers.suspend';
+  if (from === 'suspended') return 'customers.suspend';
+  if (from === 'pending_deletion') return 'customers.delete';
+  return 'customers.pause';
+}
+
 for (const [action, rule] of Object.entries(transitions)) {
   admin.post(`/users/:id/${action}`, async (c) => {
+    if (action !== 'resume') assertCan(c, permissionFor(action as keyof typeof transitions, 'active'));
     const user = await loadUser(c);
+    assertCan(c, permissionFor(action as keyof typeof transitions, user.status));
     if (!(rule.from as readonly string[]).includes(user.status)) {
       throw new ApiError(409, 'invalid_transition', `cannot ${action} an account that is ${user.status}`);
     }
@@ -199,12 +212,13 @@ for (const [action, rule] of Object.entries(transitions)) {
   });
 }
 
-admin.post('/users/:id/delete', async (c) => {
+admin.post('/users/:id/delete', requirePermission('customers.delete'), async (c) => {
   const user = await loadUser(c);
   const body = await optionalBody(c);
   const reason = reasonOf(body);
   const db = getDb(c.env.DB);
   if (body.immediate === true) {
+    assertCan(c, 'customers.delete_now');
     await deleteUserNow(db, user.id);
     await audit(c, 'user.delete_now', user.id, { from: user.status, email: user.email, reason });
     return c.json({ deleted: true });
@@ -215,7 +229,7 @@ admin.post('/users/:id/delete', async (c) => {
   return c.json({ user: adminUserView(updated!) });
 });
 
-admin.post('/users/:id/password-help', async (c) => {
+admin.post('/users/:id/password-help', requirePermission('customers.password_help'), async (c) => {
   const user = await loadUser(c);
   if (user.status === 'suspended' || user.status === 'pending_deletion') {
     throw new ApiError(409, 'invalid_transition', `account is ${user.status}`);
@@ -259,7 +273,7 @@ const deviceWithOwner = {
   owner: { id: users.id, email: users.email, name: users.name },
 };
 
-admin.get('/devices', async (c) => {
+admin.get('/devices', requirePermission('devices.view'), async (c) => {
   const q = c.req.query('q')?.trim().toLowerCase();
   const paired = c.req.query('paired');
   if (paired && paired !== 'true' && paired !== 'false') throw badRequest('invalid_paired');
@@ -303,7 +317,7 @@ admin.get('/devices', async (c) => {
  * line. Always issues a new setup code (returned this once): admin sends it to the board with
  * `pair=NNNNNN`. Registering a board again (re-flash) keeps its owner and history.
  */
-admin.post('/devices', async (c) => {
+admin.post('/devices', requirePermission('devices.flash'), async (c) => {
   const body = await readJson(c);
   const id = parseDeviceId(body.deviceId);
   const feedback = parseFeedback(body.feedback);
@@ -362,7 +376,7 @@ async function loadDevice(c: Context<AppEnv>) {
   return { device: row.device, owner: row.owner?.id ? (row.owner as Owner) : null };
 }
 
-admin.get('/devices/:id', async (c) => {
+admin.get('/devices/:id', requirePermission('devices.view'), async (c) => {
   const { device, owner } = await loadDevice(c);
   const db = getDb(c.env.DB);
   const [totals, recent] = await Promise.all([
@@ -378,7 +392,7 @@ admin.get('/devices/:id', async (c) => {
 });
 
 /** A new code for a lost sticker. Shown once; the board must be connected to set it with pair=. */
-admin.post('/devices/:id/setup-code', async (c) => {
+admin.post('/devices/:id/setup-code', requirePermission('devices.flash'), async (c) => {
   const { device, owner } = await loadDevice(c);
   const setupCode = generateSetupCode();
   const now = new Date();
@@ -392,7 +406,7 @@ admin.post('/devices/:id/setup-code', async (c) => {
   return c.json({ device: adminDeviceView(row!, owner, now), setupCode });
 });
 
-admin.post('/devices/:id/unpair', async (c) => {
+admin.post('/devices/:id/unpair', requirePermission('devices.unpair'), async (c) => {
   const { device, owner } = await loadDevice(c);
   if (!device.userId) throw new ApiError(409, 'not_paired');
   const reason = reasonOf(await optionalBody(c));

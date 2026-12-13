@@ -8,6 +8,7 @@ import { purgeExpired } from './lib/accounts';
 import { auth } from './routes/auth';
 import { v1 } from './routes/v1';
 import { admin } from './routes/admin';
+import { staffAuth } from './routes/staff';
 import { firmware } from './routes/firmware';
 
 export const app = new Hono<AppEnv>();
@@ -34,6 +35,7 @@ app.get('/health', async (c) => {
 
 app.route('/auth', auth);
 app.route('/v1', v1);
+app.route('/staff', staffAuth);
 app.route('/admin', admin);
 app.route('/firmware', firmware);
 

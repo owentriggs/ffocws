@@ -4,10 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
-  // ADMIN_ACCESS_JWT (in .env.local, never committed) stands in for the Cloudflare Access header
-  // that production adds, so local /admin/* calls pass the API's Access check. See README.md.
+  // ADMIN_API_URL (in .env.local) points local admin at another API; staff sign in as usual.
   const env = loadEnv(mode, import.meta.dirname, '')
-  const accessJwt = env.ADMIN_ACCESS_JWT?.trim()
   const apiUrl = env.ADMIN_API_URL?.trim() || 'http://localhost:8787'
 
   return {
@@ -23,7 +21,6 @@ export default defineConfig(({ mode }) => {
           target: apiUrl,
           changeOrigin: true,
           rewrite: (p) => p.replace(/^\/api/, ''),
-          headers: accessJwt ? { 'Cf-Access-Jwt-Assertion': accessJwt } : undefined,
         },
       },
     },

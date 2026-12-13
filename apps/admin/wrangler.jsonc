@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // Admin SPA on Cloudflare Pages (free), at https://ffocws-admin.pages.dev for testing.
-  // Put it behind Cloudflare Access (Zero Trust > Access > Applications): see docs/deploy-cloudflare.md.
+  // Staff sign in on the app's own page; the first owner is made once (docs/deploy-cloudflare.md, step 7).
   // Deploy: `pnpm run deploy` here (builds, then `wrangler pages deploy`).
   "name": "ffocws-admin",
   "pages_build_output_dir": "./dist",
