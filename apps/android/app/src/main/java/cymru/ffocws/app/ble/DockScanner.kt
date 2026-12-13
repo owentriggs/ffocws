@@ -13,10 +13,8 @@ import androidx.annotation.RequiresPermission
 data class FoundDock(val name: String, val address: String, val rssi: Int)
 
 /**
- * Scans for FfocwsB-1 docks advertising the ffocws service.
- * TODO: connect (connectGatt), subscribe to DockProtocol.STATE notifications,
- *       run as a foreground service so it survives the app being in the background,
- *       pair with a code before release.
+ * Scans for docks advertising the ffocws service (used by the pairing screen).
+ * The connection itself is DockConnection, held by FocusService.
  */
 class DockScanner(context: Context) {
     private val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
