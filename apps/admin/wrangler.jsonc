@@ -10,6 +10,6 @@
     // The deployed API, e.g. "https://ffocws-api.<your-subdomain>.workers.dev" (printed by the API deploy).
     // functions/api/[[path]].ts forwards /api/* here, so the browser only ever talks to this site.
     // TODO: https://api.<domain> once the domain is bought.
-    "API_URL": ""
+    "API_URL": "https://ffocws-api.owen-triggs.workers.dev"
   }
 }

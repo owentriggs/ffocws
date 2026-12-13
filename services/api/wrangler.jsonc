@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "ffocws-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "484c930f-6883-4b6a-85fc-08a421000f2c",
       "migrations_dir": "migrations"
     }
   ],
