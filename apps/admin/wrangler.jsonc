@@ -1,0 +1,7 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Admin SPA on Workers static assets. Put admin.<domain> behind Cloudflare Access (Zero Trust > Access > Applications).
+  "name": "ffocws-admin",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+}

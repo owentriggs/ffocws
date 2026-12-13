@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppCompat theme so per-app language works; the UI itself is Compose. -->
+    <style name="Theme.Ffocws" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/chalk_100</item>
+        <item name="android:statusBarColor">@color/chalk_100</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

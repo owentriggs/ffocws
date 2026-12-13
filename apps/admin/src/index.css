@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+@import '@ffocws/tokens/tokens.css';
+
+/*
+ * shadcn/ui theme mapped onto ffocws tokens.
+ * Rules from the stack plan: chalk layers instead of borders, ink buttons,
+ * orange only for the active sidebar marker and live states, no red or green.
+ */
+:root {
+  --radius: 12px;
+  --background: var(--ff-chalk-100);
+  --foreground: var(--ff-ink);
+  --card: var(--ff-chalk-200);
+  --card-foreground: var(--ff-ink);
+  --popover: var(--ff-chalk-100);
+  --popover-foreground: var(--ff-ink);
+  --primary: var(--ff-ink);
+  --primary-foreground: var(--ff-chalk-100);
+  --secondary: var(--ff-chalk-200);
+  --secondary-foreground: var(--ff-ink);
+  --muted: var(--ff-chalk-300);
+  --muted-foreground: var(--ff-ink-muted);
+  --accent: var(--ff-chalk-300);
+  --accent-foreground: var(--ff-ink);
+  /* Destructive actions are ink buttons with a plain verb and a confirm sheet. */
+  --destructive: var(--ff-ink);
+  --border: var(--ff-chalk-300);
+  --input: var(--ff-chalk-300);
+  --ring: var(--ff-ink);
+  --brand: var(--ff-orange);
+  --sidebar: var(--ff-chalk-200);
+}
+
+@theme inline {
+  --font-sans: var(--ff-font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-sidebar: var(--sidebar);
+  --color-chalk-100: var(--ff-chalk-100);
+  --color-chalk-200: var(--ff-chalk-200);
+  --color-chalk-300: var(--ff-chalk-300);
+  --color-chalk-400: var(--ff-chalk-400);
+  --color-ink: var(--ff-ink);
+  --color-ink-muted: var(--ff-ink-muted);
+  /* Admin radii: cards 20, controls 12, badges 8. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    /* iOS-style G2 curves where supported (Chrome/Edge); plain rounding elsewhere. */
+    corner-shape: squircle;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-[14px];
+    font-variation-settings: 'ROND' 40;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ff-ink);
+    outline-offset: 2px;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import { getMessages, type Language } from '@ffocws/i18n';
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const t = getMessages(lang);
+// TODO: set to the iCloud share link or `/shortcuts/ffocws-start-<lang>.shortcut` once the Shortcut exists.
+const shortcutUrl: string | null = null;
+---
+<Base lang={lang} title={`ffocws · ${t.web.iphoneTitle}`}>
+  <h1>{t.web.iphoneTitle}</h1>
+  <p>{t.web.iphoneIntro}</p>
+  {shortcutUrl ? <a class="button" href={shortcutUrl}>{t.web.iphoneDownload}</a> : <p class="muted">{t.web.iphoneNotReady}</p>}
+  <!-- TODO: step-by-step automation setup with screenshots (see shortcuts/README.md). -->
+</Base>
+
+<style>
+  h1 {
+    font-size: 36px;
+    font-weight: 720;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .muted {
+    color: var(--ff-ink-muted);
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    height: 64px;
+    padding: 0 28px;
+    border-radius: var(--ff-radius-button);
+    corner-shape: squircle;
+    background: var(--ff-ink);
+    color: var(--ff-chalk-100);
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>

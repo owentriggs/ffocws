@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from packages/i18n by scripts/android-strings.ts. Do not edit by hand. -->
+<resources>
+    <string name="app_name" translatable="false">ffocws</string>
+    <string name="language_name">English</string>
+    <string name="language_choose">Choose your language</string>
+    <string name="common_continue">Continue</string>
+    <string name="common_back">Back</string>
+    <string name="common_tryAgain">Try again</string>
+    <string name="welcome_title">Welcome</string>
+    <string name="welcome_intro">Put your phone on the dock and Do Not Disturb turns on.</string>
+    <string name="home_title">Home</string>
+    <string name="home_today">Today</string>
+    <string name="home_thisWeek">This week</string>
+    <string name="home_empty">Your sessions will show here.</string>
+    <string name="tabs_home">Home</string>
+    <string name="tabs_history">History</string>
+    <string name="tabs_dock">Dock</string>
+    <string name="tabs_settings">Settings</string>
+    <string name="dnd_name">Do Not Disturb</string>
+    <string name="web_tagline">A phone dock that helps you focus.</string>
+    <string name="web_comingSoon">More here soon.</string>
+    <string name="web_switchLanguage">Cymraeg</string>
+    <string name="web_iphoneTitle">Using ffocws with an iPhone</string>
+    <string name="web_iphoneIntro">On iPhone, ffocws works through a Shortcut instead of an app. Add it, then the dock can turn on a Focus when your phone is placed on it.</string>
+    <string name="web_iphoneDownload">Add the Shortcut</string>
+    <string name="web_iphoneNotReady">The Shortcut is not ready yet.</string>
+    <string name="android_dndAccessNeeded">ffocws needs Do Not Disturb access to turn it on for you.</string>
+    <string name="android_grantAccess">Allow access</string>
+    <string name="android_dndOn">On</string>
+    <string name="android_dndOff">Off</string>
+    <string name="android_dndTurnOn">Turn on</string>
+    <string name="android_dndTurnOff">Turn off</string>
+    <string name="android_findDock">Find your dock</string>
+    <string name="android_scanning">Looking for your dock</string>
+    <string name="android_wirelessCharging">Charging on the dock</string>
+    <string name="android_notCharging">Not on the dock</string>
+    <string name="android_changeLanguage">Change language</string>
+</resources>

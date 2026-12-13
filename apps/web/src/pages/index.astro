@@ -1,0 +1,19 @@
+---
+// The root picks a language from the browser (Welsh if listed at all), then sends the visitor to /cy/ or /en/.
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ffocws</title>
+    <meta http-equiv="refresh" content="0; url=/en/" />
+    <script is:inline>
+      var langs = navigator.languages || [navigator.language || ''];
+      var cy = langs.some(function (l) { return l.toLowerCase().indexOf('cy') === 0; });
+      location.replace(cy ? '/cy/' : '/en/');
+    </script>
+  </head>
+  <body>
+    <a href="/cy/" lang="cy">Cymraeg</a> · <a href="/en/" lang="en">English</a>
+  </body>
+</html>

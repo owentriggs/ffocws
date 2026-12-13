@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From @ffocws/tokens. The Compose colours live in ui/Tokens.kt. -->
+    <color name="chalk_100">#FFF2EFE9</color>
+    <color name="orange">#FFFF570A</color>
+</resources>

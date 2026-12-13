@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from packages/i18n by scripts/android-strings.ts. Do not edit by hand. -->
+<resources>
+    <string name="app_name" translatable="false">ffocws</string>
+    <string name="language_name">Cymraeg</string>
+    <string name="language_choose">Dewis dy iaith</string>
+    <string name="common_continue">Parhau</string>
+    <string name="common_back">Yn ôl</string>
+    <string name="common_tryAgain">Rhoi cynnig arall</string>
+    <string name="welcome_title">Croeso</string>
+    <string name="welcome_intro">Rho dy ffôn ar y doc ac mae Peidiwch ag Aflonyddu yn troi ymlaen.</string>
+    <string name="home_title">Hafan</string>
+    <string name="home_today">Heddiw</string>
+    <string name="home_thisWeek">Yr wythnos hon</string>
+    <string name="home_empty">Bydd dy sesiynau\'n ymddangos yma.</string>
+    <string name="tabs_home">Hafan</string>
+    <string name="tabs_history">Hanes</string>
+    <string name="tabs_dock">Doc</string>
+    <string name="tabs_settings">Gosodiadau</string>
+    <string name="dnd_name">Peidiwch ag Aflonyddu</string>
+    <string name="web_tagline">Doc ffôn sy\'n dy helpu i ffocysu.</string>
+    <string name="web_comingSoon">Mwy yma cyn bo hir.</string>
+    <string name="web_switchLanguage">English</string>
+    <string name="web_iphoneTitle">Defnyddio ffocws gydag iPhone</string>
+    <string name="web_iphoneIntro">Ar iPhone, mae ffocws yn gweithio drwy Lwybr Byr yn lle ap. Ychwanega fe, ac wedyn gall y doc droi Ffocws ymlaen pan fyddi di\'n rhoi dy ffôn arno.</string>
+    <string name="web_iphoneDownload">Ychwanegu\'r Llwybr Byr</string>
+    <string name="web_iphoneNotReady">Dydy\'r Llwybr Byr ddim yn barod eto.</string>
+    <string name="android_dndAccessNeeded">Mae ffocws angen mynediad at Peidiwch ag Aflonyddu i’w droi ymlaen i ti.</string>
+    <string name="android_grantAccess">Caniatáu mynediad</string>
+    <string name="android_dndOn">Ymlaen</string>
+    <string name="android_dndOff">I ffwrdd</string>
+    <string name="android_dndTurnOn">Troi ymlaen</string>
+    <string name="android_dndTurnOff">Troi i ffwrdd</string>
+    <string name="android_findDock">Dod o hyd i\'r doc</string>
+    <string name="android_scanning">Chwilio am dy doc</string>
+    <string name="android_wirelessCharging">Yn gwefru ar y doc</string>
+    <string name="android_notCharging">Ddim ar y doc</string>
+    <string name="android_changeLanguage">Newid iaith</string>
+</resources>

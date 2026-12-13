@@ -1,0 +1,76 @@
+---
+import '@ffocws/tokens/tokens.css';
+import { font } from '@ffocws/tokens';
+import { getMessages, type Language } from '@ffocws/i18n';
+
+interface Props {
+  lang: Language;
+  title: string;
+}
+const { lang, title } = Astro.props;
+const t = getMessages(lang);
+const other: Language = lang === 'cy' ? 'en' : 'cy';
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={font.googleFontsUrl} />
+    <link rel="alternate" hreflang={other} href={`/${other}/`} />
+  </head>
+  <body>
+    <header class="tab">
+      <a class="wordmark" href={`/${lang}/`}>ffocws</a>
+      <a class="switch" href={`/${other}/`} hreflang={other} lang={other}>{t.web.switchLanguage}</a>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    background: var(--ff-chalk-100);
+    color: var(--ff-ink);
+    font-family: var(--ff-font-sans);
+    font-variation-settings: 'ROND' 40;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ff-ink);
+    outline-offset: 2px;
+  }
+</style>
+<style>
+  .tab {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 88px;
+    margin: 0 var(--ff-gutter-page);
+    padding: 0 24px;
+    background: var(--ff-orange);
+    border-radius: 0 0 var(--ff-radius-panel) var(--ff-radius-panel);
+    corner-shape: squircle;
+  }
+  .wordmark {
+    color: var(--ff-chalk-100);
+    font-size: 26px;
+    font-weight: 560;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+  .switch {
+    color: var(--ff-chalk-100);
+    font-weight: 600;
+  }
+  main {
+    padding: 18px var(--ff-gutter-text);
+    max-width: 720px;
+  }
+</style>

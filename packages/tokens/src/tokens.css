@@ -1,0 +1,29 @@
+/* ffocws design tokens as CSS variables. Mirrors src/index.ts. */
+:root {
+  --ff-chalk-100: #f2efe9;
+  --ff-chalk-200: #e4e0d8;
+  --ff-chalk-300: #d9d4ca;
+  --ff-chalk-400: #cbc5b9;
+  --ff-ink: #1e1e1e;
+  --ff-ink-muted: #5f594f;
+  --ff-ink-faint: #7a7368;
+  --ff-orange: #ff570a;
+  --ff-orange-glow: rgba(255, 87, 10, 0.28);
+  --ff-dock-offline: #a49d91;
+  --ff-scrim: rgba(30, 30, 30, 0.5);
+
+  --ff-radius-hero: 44px;
+  --ff-radius-sheet: 40px;
+  --ff-radius-panel: 36px;
+  --ff-radius-card: 32px;
+  --ff-radius-button: 26px;
+  --ff-radius-inset: 18px;
+  --ff-radius-control: 16px;
+  --ff-radius-icon-tile: 14px;
+  --ff-radius-badge: 10px;
+
+  --ff-gutter-page: 28px;
+  --ff-gutter-text: 40px;
+
+  --ff-font-sans: "Google Sans Flex", system-ui, -apple-system, sans-serif;
+}

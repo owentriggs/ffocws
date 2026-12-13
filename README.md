@@ -1,0 +1,106 @@
+# ffocws
+
+ffocws ("focus" in Welsh) is a phone dock: put your phone down and Do Not Disturb turns on and a
+focus session starts; lift it and the session is logged. Everything is bilingual, Welsh or English,
+chosen once and never mixed.
+
+This repo holds the whole product: Android app, iPhone Shortcuts, website, admin, API and firmware.
+
+## Layout
+
+```
+apps/
+  android/        Native Android app (Kotlin + Jetpack Compose). Opens in Android Studio.
+  web/            Website (Astro), every page under /cy/ or /en/. Includes the iPhone Shortcut page.
+  admin/          Admin (Vite + React + shadcn/ui on ffocws tokens). Flashes boards over Web Serial.
+services/
+  api/            API (Hono on a Cloudflare Worker) with D1 (database) and R2 (firmware files).
+packages/
+  tokens/         Design tokens (TS + CSS variables) from the ffocws design system.
+  i18n/           All copy in English and Welsh. Also generates the Android strings.xml files.
+  db/             D1 schema (Drizzle ORM), shared by the API.
+firmware/
+  FfocwsB-1/      Beta-1 board: ESP32 + PN532 NFC + buzzer/LED + BLE (PlatformIO, Arduino).
+shortcuts/        Design and limits of the iPhone Shortcuts approach (no native iOS app).
+docs/             BLE protocol between the dock and the phone.
+```
+
+**Monorepo tooling:** pnpm workspaces + Turborepo. pnpm links the shared packages into each app
+and keeps dependencies strict; Turborepo runs `build`, `typecheck` and `dev` across them in the
+right order and caches results. The Android app (Gradle) and the firmware (PlatformIO) have their
+own build tools and sit outside the pnpm workspace; they share the BLE UUIDs (`docs/ble-protocol.md`)
+and, for Android, the generated strings and mirrored tokens.
+
+## Getting started
+
+Needs Node 22+ and pnpm (`corepack enable` gives you the pinned pnpm version).
+
+```sh
+pnpm install
+pnpm typecheck        # all TS packages and apps
+pnpm build            # web, admin and an API dry-run build
+```
+
+| Part | Run it | Address |
+|---|---|---|
+| API | `pnpm dev:api` (first time: `pnpm --filter @ffocws/api db:migrate:local`) | http://localhost:8787/health |
+| Website | `pnpm dev:web` | http://localhost:4321 |
+| Admin | `pnpm dev:admin` (use Chrome or Edge for flashing) | http://localhost:5173 |
+| Android | Open `apps/android` in Android Studio and press Run | phone or emulator |
+| Firmware | `cd firmware/FfocwsB-1 && pio run -t upload && pio device monitor` | USB serial, 115200 |
+
+After changing copy in `packages/i18n`, run `pnpm --filter @ffocws/i18n android-strings` and commit
+the regenerated Android `strings.xml` files.
+
+After changing `packages/db/src/schema.ts`, run `pnpm --filter @ffocws/api db:generate`, then
+`db:migrate:local` (and `db:migrate:remote` when deploying).
+
+## Cloudflare setup (free plan)
+
+1. Create a Cloudflare account, then sign in from the repo: `npx wrangler login`.
+2. Database: `npx wrangler d1 create ffocws-db`, then paste the printed `database_id` into
+   `services/api/wrangler.jsonc`. Apply migrations with `pnpm --filter @ffocws/api db:migrate:remote`.
+3. Firmware storage: `npx wrangler r2 bucket create ffocws-firmware`.
+4. Deploy: `pnpm --filter @ffocws/api deploy`, `pnpm --filter @ffocws/web deploy`,
+   `pnpm --filter @ffocws/admin deploy`. Each is a Worker; web and admin are static assets (free).
+5. Admin lock: in Zero Trust → Access → Applications, add a self-hosted app for the admin hostname
+   (and the API's `/admin/*` path), allow only your email, then set `ACCESS_TEAM_DOMAIN` and
+   `ACCESS_AUD` in `services/api/wrangler.jsonc`. Access is free for up to 50 users.
+6. Custom domains: add the domain to Cloudflare and attach `api.`, `admin.` and the root to the Workers.
+
+Free-plan limits to keep in mind: 100,000 Worker requests a day, 10 ms CPU per request (why
+passwords use PBKDF2, see `services/api/src/lib/password.ts`), D1 500 MB per database, R2 10 GB.
+
+## Where things stand
+
+| Part | State |
+|---|---|
+| Shared packages | Typecheck. Tokens copied from the design system; EN/CY strings for the first screens. |
+| API | Typechecks, runs locally, `/health` reads D1, `/v1/hello?lang=cy` uses the shared strings, `/firmware/:board` lists R2, `/admin/*` refuses calls without Cloudflare Access. First D1 migration generated. Auth not wired yet. |
+| Website | Builds. Language redirect, `/cy/` and `/en/` home pages, iPhone Shortcut page (no Shortcut yet). |
+| Admin | Builds. Sidebar + tabs shell themed to ffocws; Flash a board → Connect reads chip and MAC over Web Serial. |
+| Android | Skeleton written: language picker, DND access and toggle, BLE scan for the dock, wireless-charging check. Not built yet: the first Android Studio sync is its first build. |
+| Firmware | Skeleton written: PN532 tag presence with debounce, buzzer/LED feedback, BLE state notify, serial/BLE config. Not compiled yet: run `pio run`. |
+| iPhone Shortcuts | Approach and limits written up in `shortcuts/README.md`; Shortcut not built. |
+
+## Decisions
+
+Made (reversible defaults are marked *default*; say if you want any changed):
+
+1. **Devboard detection:** FfocwsB-1 uses a PN532 reading an NFC sticker on the phone or case. The product's detection is still Qi current via INA219 later.
+2. **Buzzer or LED** (*default*): one firmware image; the choice is sent after flashing (serial or BLE) and saved on the board, so it can change without reflashing.
+3. **Phone app:** native Android (Kotlin + Compose). No iOS app.
+4. **iPhone:** an Apple Shortcut downloaded from the website plus a "when connected to power" automation that turns on a Focus. Limits are in `shortcuts/README.md`.
+5. **Flashing** (*default*): in the browser from admin (Chrome or Edge, Web Serial). PlatformIO upload works too while admin is being built.
+6. **Passwords** (*default*): email and password with PBKDF2 on the free plan.
+7. **Status colours in admin** (*default*): words (and icons) only, no extra colours.
+8. **Firmware framework** (*default*): Arduino on PlatformIO (pioarduino platform for arduino-esp32 3.x), not ESP-IDF.
+9. **Website fallback language** (*default*): Welsh if the browser lists Welsh at all, otherwise English.
+
+Still open for Owen:
+
+- **What "pause" does to an account.** Suggested: can sign in, but syncing and the dock are off until resumed.
+- **Domain and email sender.** Which domain, and is Resend's free tier fine for reset and welcome emails?
+- **Android application id.** `cymru.ffocws.app` is a placeholder; it can't change after the first Play upload. A Google Play developer account costs $25 once. (No Apple developer account is needed now there's no iOS app.)
+- **How the iPhone Shortcut authenticates** to the API: a token pasted at import, or a sign-in step.
+- **Dock pairing:** BLE is open in v0; choose a pairing code or bonding before anyone else uses a dock.

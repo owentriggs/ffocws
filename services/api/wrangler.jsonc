@@ -1,0 +1,33 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "ffocws-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // D1: create with `npx wrangler d1 create ffocws-db`, then paste the id below.
+  // Local dev (`wrangler dev`) works without a real id.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ffocws-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // R2: create with `npx wrangler r2 bucket create ffocws-firmware`.
+  "r2_buckets": [{ "binding": "FIRMWARE", "bucket_name": "ffocws-firmware" }],
+
+  "vars": {
+    // Allowed browser origins for CORS (comma separated).
+    "CORS_ORIGINS": "http://localhost:4321,http://localhost:5173",
+    // Cloudflare Access team domain, e.g. "https://<team>.cloudflareaccess.com". Empty = admin routes stay locked.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+
+  // Daily clean-up (accounts pending deletion for 30 days, and so on).
+  "triggers": { "crons": ["0 3 * * *"] }
+}
