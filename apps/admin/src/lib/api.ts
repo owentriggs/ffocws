@@ -32,7 +32,7 @@ export type AdminUserDetail = {
 export type Device = {
   mac: string
   board: string
-  feedback: 'buzzer' | 'led' | 'both'
+  feedback: 'buzzer' | 'led' | 'both' | 'off'
   firmwareVersion: string
   flashedBy: string
   flashedAt: string
@@ -60,7 +60,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api${path}`, {
