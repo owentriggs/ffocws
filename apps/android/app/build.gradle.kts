@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "cymru.ffocws.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         // TODO: set the real application id before the first Play upload; it can never change after that.
