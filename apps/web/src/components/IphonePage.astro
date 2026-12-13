@@ -7,37 +7,57 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = getMessages(lang);
-// TODO: set to the iCloud share link or `/shortcuts/ffocws-start-<lang>.shortcut` once the Shortcut exists.
-const shortcutUrl: string | null = null;
+const a = t.account.iphone;
+
+// The download entry point. One Shortcut per language so its prompts never mix languages
+// (shortcuts/README.md). Set each to its iCloud share link, or to a signed file placed in
+// public/shortcuts/ (e.g. '/shortcuts/ffocws-cy.shortcut'), once the Shortcuts are built.
+const shortcutUrls: Record<Language, string | null> = { cy: null, en: null };
+const shortcutUrl = shortcutUrls[lang];
 ---
-<Base lang={lang} title={`ffocws · ${t.web.iphoneTitle}`}>
+<Base lang={lang} path="iphone/" title={`ffocws · ${t.web.iphoneTitle}`}>
   <h1>{t.web.iphoneTitle}</h1>
   <p>{t.web.iphoneIntro}</p>
-  {shortcutUrl ? <a class="button" href={shortcutUrl}>{t.web.iphoneDownload}</a> : <p class="muted">{t.web.iphoneNotReady}</p>}
-  <!-- TODO: step-by-step automation setup with screenshots (see shortcuts/README.md). -->
+  {shortcutUrl ? <a class="button" href={shortcutUrl}>{t.web.iphoneDownload}</a> : <p class="status">{t.web.iphoneNotReady}</p>}
+
+  <h2>{a.setupTitle}</h2>
+  <ol class="steps">
+    <li class="card">
+      <h3>{a.step1Title}</h3>
+      <p>{a.step1}</p>
+      <p><a href={`/${lang}/account/`}>{a.step1Link}</a></p>
+    </li>
+    <li class="card">
+      <h3>{a.step2Title}</h3>
+      <p>{a.step2}</p>
+      {shortcutUrl && <p><a class="button small" href={shortcutUrl}>{t.web.iphoneDownload}</a></p>}
+    </li>
+    <li class="card">
+      <h3>{a.step3Title}</h3>
+      <p>{a.step3}</p>
+      <p>{a.step3Stop}</p>
+      <p class="muted">{a.byHand}</p>
+      <!-- TODO: screenshots of each Shortcuts screen, one set per language (shortcuts/README.md). -->
+    </li>
+  </ol>
+  <p class="muted">{a.anyCharger}</p>
+  <p class="muted">{a.lostToken}</p>
 </Base>
 
 <style>
-  h1 {
-    font-size: 36px;
-    font-weight: 720;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
+  .steps {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
-  .muted {
-    color: var(--ff-ink-muted);
+  .steps h3 {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 680;
   }
-  .button {
-    display: inline-flex;
-    align-items: center;
-    height: 64px;
-    padding: 0 28px;
-    border-radius: var(--ff-radius-button);
-    corner-shape: squircle;
-    background: var(--ff-ink);
-    color: var(--ff-chalk-100);
-    font-size: 18px;
-    font-weight: 600;
-    text-decoration: none;
+  .steps p {
+    margin: 8px 0 0;
   }
 </style>

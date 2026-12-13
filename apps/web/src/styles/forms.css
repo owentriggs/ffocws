@@ -1,0 +1,114 @@
+/* Shared look for the website's forms and account pages, built on the ffocws design tokens. */
+h1 {
+  font-size: 36px;
+  font-weight: 720;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+h2 {
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  margin: 40px 0 8px;
+}
+.muted {
+  color: var(--ff-ink-muted);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 440px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+.field .hint {
+  font-weight: 400;
+  color: var(--ff-ink-muted);
+  font-size: 15px;
+}
+.field input {
+  height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--ff-chalk-400);
+  border-radius: var(--ff-radius-control);
+  corner-shape: squircle;
+  background: var(--ff-chalk-100);
+  color: var(--ff-ink);
+  font: inherit;
+  font-weight: 400;
+  font-size: 17px;
+}
+.field input:focus-visible {
+  border-color: var(--ff-ink);
+  outline: none;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--ff-radius-button);
+  corner-shape: squircle;
+  background: var(--ff-ink);
+  color: var(--ff-chalk-100);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.secondary {
+  background: var(--ff-chalk-300);
+  color: var(--ff-ink);
+}
+.button.small {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.text-button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ff-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.status,
+.error {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border-radius: var(--ff-radius-control);
+  corner-shape: squircle;
+  max-width: 440px;
+}
+.status {
+  background: var(--ff-chalk-200);
+}
+.error {
+  background: var(--ff-orange-glow);
+}
+.card {
+  padding: 20px 24px;
+  border-radius: var(--ff-radius-card);
+  corner-shape: squircle;
+  background: var(--ff-chalk-200);
+}
+[hidden] {
+  display: none !important;
+}

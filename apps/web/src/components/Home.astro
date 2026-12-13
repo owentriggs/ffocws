@@ -14,20 +14,12 @@ const t = getMessages(lang);
   <p>{t.welcome.intro}</p>
   <p class="muted">{t.web.comingSoon}</p>
   <p><a href={`/${lang}/iphone/`}>{t.web.iphoneTitle}</a></p>
-  <!-- TODO: how it works, help, privacy, terms, password-reset landing, account pages -->
+  <p><a href={`/${lang}/sign-in/`}>{t.account.nav.signIn}</a></p>
+  <!-- TODO: how it works, help, privacy, terms -->
 </Base>
 
 <style>
-  h1 {
-    font-size: 36px;
-    font-weight: 720;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-  }
   .lead {
     font-size: 20px;
-  }
-  .muted {
-    color: var(--ff-ink-muted);
   }
 </style>

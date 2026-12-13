@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import { getMessages, type Language } from '@ffocws/i18n';
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const t = getMessages(lang).account;
+---
+<Base lang={lang} path="sign-in/" title={`ffocws · ${t.verify.title}`}>
+  <h1>{t.verify.title}</h1>
+  <p class="status" id="status" role="status">{t.verify.working}</p>
+  <p class="error" id="error" role="alert" hidden></p>
+  <p id="retry" hidden><a class="button" href={`/${lang}/sign-in/`}>{t.verify.newLink}</a></p>
+</Base>
+
+<script>
+  import { $, api, errorMessage, pageLang, show, takeHashToken, type SessionResponse } from '../lib/api';
+
+  // The emailed sign-in link lands here as /<lang>/sign-in/verify#token=…
+  const lang = pageLang();
+  const token = takeHashToken();
+  const fail = (code: string) => {
+    show($('status'), '');
+    show($('error'), errorMessage(lang, code));
+    $('retry').hidden = false;
+  };
+
+  if (!token) {
+    fail('invalid_token');
+  } else {
+    void api<SessionResponse>('/auth/email/verify', { body: { token, mode: 'cookie' } }).then((res) => {
+      if (res.ok) location.replace(`/${lang}/account/`);
+      else fail(res.code);
+    });
+  }
+</script>
