@@ -11,9 +11,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: set the real application id before the first Play upload; it can never change after that.
-        // "com.example." is a placeholder that Google Play refuses, so it can't ship by accident.
-        applicationId = "com.example.ffocws"
+        // Final (Owen, 13 Dec 2026). Never change it: a different id is a different app on Google Play
+        // and on phones, and installed copies would stop getting updates.
+        applicationId = "com.ffocws.app"
         minSdk = 26
         targetSdk = 36
         // CI sets these from the release tag (v0.2.0 -> versionName 0.2.0); local builds use the defaults.
@@ -31,17 +31,35 @@ android {
         localeFilters += listOf("en", "cy")
     }
 
-    // Release signing for the APK we hand out (GitHub Releases and the website). Every update must be
-    // signed with the same key or Android refuses to install it over the old one, so CI reads the
-    // keystore from secrets (see README). Without them, release falls back to the debug key.
-    val releaseKeystore = System.getenv("FFOCWS_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    // Release signing for the APK we hand out (GitHub Releases and the website). Android only installs an
+    // update over an app signed with the same key, so CI reads one permanent keystore from secrets
+    // (docs/android-signing.md). The keystore and passwords are never committed.
+    //   FFOCWS_KEYSTORE           path to the .jks file
+    //   FFOCWS_KEYSTORE_PASSWORD  store password
+    //   FFOCWS_KEY_ALIAS          key alias (ffocws)
+    //   FFOCWS_KEY_PASSWORD       key password (same as the store password if keytool didn't ask)
+    // Without a keystore, release builds fall back to the debug key, unless -Pffocws.requireReleaseSigning=true
+    // (set by the release workflow on tags), which fails the build instead of publishing a debug-signed APK.
+    val releaseKeystore = System.getenv("FFOCWS_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { file(it) }
+    val requireReleaseSigning = (project.findProperty("ffocws.requireReleaseSigning") as String?) == "true"
+    if (releaseKeystore != null) {
+        check(releaseKeystore.exists()) { "FFOCWS_KEYSTORE points at a missing file: $releaseKeystore" }
+        listOf("FFOCWS_KEYSTORE_PASSWORD", "FFOCWS_KEY_ALIAS").forEach { name ->
+            check(!System.getenv(name).isNullOrBlank()) { "$name is not set, but FFOCWS_KEYSTORE is" }
+        }
+    } else {
+        check(!requireReleaseSigning) {
+            "Release signing is required but FFOCWS_KEYSTORE is not set. See docs/android-signing.md."
+        }
+    }
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = releaseKeystore
                 storePassword = System.getenv("FFOCWS_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("FFOCWS_KEY_ALIAS")
-                keyPassword = System.getenv("FFOCWS_KEY_PASSWORD")
+                keyPassword = System.getenv("FFOCWS_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+                    ?: System.getenv("FFOCWS_KEYSTORE_PASSWORD")
             }
         }
     }
