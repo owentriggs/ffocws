@@ -96,9 +96,10 @@ Made (reversible defaults are marked *default*; say if you want any changed):
 11. **Email** (Owen, 13 Dec 2026): Resend sends reset and welcome emails, in the customer's language. The domain will be registered and run on Cloudflare (DNS there, plus Resend's SPF/DKIM records).
 12. **iPhone Shortcut sign-in** (Owen, 13 Dec 2026): the user signs in on the website, makes a personal token on their account page, and pastes it into the Shortcut once when adding it. Tokens can be revoked from the account page. See `shortcuts/README.md`.
 13. **Dock pairing** (Owen, 13 Dec 2026): each board gets a 6-digit pairing code when it is flashed. Admin shows it once (to print or stick on the board) and the API keeps only a hash of it; the Android app asks for it to pair. See `docs/ble-protocol.md`.
+14. **Android application id** (Owen, 13 Dec 2026): `com.ffocws.app`. Permanent: it can never change once people install the app. (The Kotlin package inside the code, `cymru.ffocws.app`, isn't visible to users.)
 
 Still open for Owen:
 
 - **Domain name.** Not bought yet; testing runs on `*.pages.dev` and `*.workers.dev`. Placeholders to replace once it is: `site` in `apps/web/astro.config.mjs`, `API_URL` in `apps/web` and `apps/admin` `wrangler.jsonc`, and in `services/api/wrangler.jsonc` `CORS_ORIGINS`, `APP_URL` (where email links point) and `EMAIL_FROM` (the Resend sender).
 - **Resend API key.** Make a Resend account, verify the domain there, then `pnpm exec wrangler secret put RESEND_API_KEY` in `services/api` and set `EMAIL_TRANSPORT` to `"resend"`. Until then email links are printed to the logs, both locally and on the deployed API (`EMAIL_TRANSPORT=console`).
-- **Android application id.** The placeholder is `com.example.ffocws` (in `apps/android/app/build.gradle.kts`), which Google Play refuses on purpose. Choose the real id before the first Play upload: it can never change after that. A Google Play developer account costs $25 once. (The Kotlin package name inside the code, `cymru.ffocws.app`, is not visible to users and can be renamed any time in Android Studio.)
+- **Android release key.** Make the signing keystore and add its four GitHub secrets: [`docs/android-signing.md`](docs/android-signing.md). Releases refuse to publish until then.

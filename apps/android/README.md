@@ -48,25 +48,13 @@ or run "Android release" from the Actions tab with a version. The release asset 
 `ffocws.apk`, so `https://github.com/owentriggs/ffocws/releases/latest/download/ffocws.apk`
 (the website's download link) is always the newest.
 
-**Signing key (do this before the first release people install).** Android only installs an update
-over an app signed with the same key, so every release must use one permanent key:
-
-```sh
-keytool -genkeypair -v -keystore ffocws-release.jks -alias ffocws -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 ffocws-release.jks    # PowerShell: [Convert]::ToBase64String([IO.File]::ReadAllBytes("ffocws-release.jks"))
-```
-
-Add repository secrets `ANDROID_KEYSTORE_BASE64` (that output), `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` (`ffocws`) and `ANDROID_KEY_PASSWORD`. Keep the `.jks` file and passwords
-somewhere safe: losing them means everyone has to uninstall and reinstall. Without the secrets, CI
-signs with a throwaway debug key.
+**Signing.** Releases are signed with one permanent key from repository secrets; a tag refuses to
+publish without them. How to make the key and add the secrets: [`docs/android-signing.md`](../../docs/android-signing.md).
 
 ## Still to do
 
-- **Application id**: still the placeholder `com.example.ffocws`. Choose it before the first release
-  people install; changing it later makes a different app.
 - **Sign-in link opening the app** needs `https://ffocws-web.pages.dev/.well-known/assetlinks.json`
-  with the app id and the release key's SHA-256. Until then the link opens the website, and the app
+  with the app id (`com.ffocws.app`) and the release key's SHA-256 (shown in each release run's summary). Until then the link opens the website, and the app
   lets the person paste the link instead (or use a password).
 - **Reconcile with the final BLE/pairing contract** (`docs/ble-protocol.md` and the device routes):
   look for `RECONCILE` in the code. Field names of the pair response, error codes, and `dockId` on
