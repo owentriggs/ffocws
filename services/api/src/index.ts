@@ -2,16 +2,27 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import type { AppEnv, Env } from './env';
+import { ApiError } from './lib/errors';
+import { getDb } from './lib/db';
+import { purgeExpired } from './lib/accounts';
+import { auth } from './routes/auth';
 import { v1 } from './routes/v1';
 import { admin } from './routes/admin';
 import { firmware } from './routes/firmware';
 
-const app = new Hono<AppEnv>();
+export const app = new Hono<AppEnv>();
 
 app.use('*', logger());
 app.use('*', (c, next) =>
   cors({ origin: c.env.CORS_ORIGINS.split(',').map((s) => s.trim()), credentials: true })(c, next),
 );
+
+app.onError((err, c) => {
+  if (err instanceof ApiError) return c.json({ error: err.code }, err.status);
+  console.error(err);
+  return c.json({ error: 'internal_error' }, 500);
+});
+app.notFound((c) => c.json({ error: 'not_found' }, 404));
 
 app.get('/', (c) => c.json({ name: 'ffocws-api', ok: true }));
 
@@ -21,14 +32,16 @@ app.get('/health', async (c) => {
   return c.json({ ok: row?.ok === 1 });
 });
 
-// TODO: mount Better Auth at /auth/* using the PBKDF2 hasher in lib/password.ts.
+app.route('/auth', auth);
 app.route('/v1', v1);
 app.route('/admin', admin);
 app.route('/firmware', firmware);
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledController, _env: Env, _ctx: ExecutionContext) {
-    // TODO: delete accounts that have been pending_deletion for 30 days.
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      purgeExpired(getDb(env.DB)).then((r) => console.log(`[cron] removed ${r.deletedUsers.length} account(s)`)),
+    );
   },
 } satisfies ExportedHandler<Env>;

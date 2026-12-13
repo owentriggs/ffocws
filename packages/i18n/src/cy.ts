@@ -34,4 +34,27 @@ export const cy: Messages = {
     notCharging: 'Ddim ar y doc',
     changeLanguage: 'Newid iaith',
   },
+  email: {
+    signIn: {
+      subject: 'Dy ddolen mewngofnodi ffocws',
+      heading: 'Mewngofnodi i ffocws',
+      body: "Defnyddia'r ddolen hon i fewngofnodi. Mae'n gweithio unwaith ac yn dod i ben mewn {minutes} munud.",
+      button: 'Mewngofnodi',
+    },
+    welcome: {
+      subject: 'Croeso i ffocws',
+      heading: 'Croeso i ffocws',
+      body: "Defnyddia'r ddolen hon i orffen creu dy gyfrif. Mae'n gweithio unwaith ac yn dod i ben mewn {minutes} munud.",
+      button: 'Creu fy nghyfrif',
+    },
+    passwordReset: {
+      subject: 'Ailosod dy gyfrinair ffocws',
+      heading: 'Ailosod dy gyfrinair',
+      body: "Defnyddia'r ddolen hon i ddewis cyfrinair newydd. Mae'n gweithio unwaith ac yn dod i ben mewn {minutes} munud.",
+      button: 'Dewis cyfrinair newydd',
+    },
+    linkFallback: "Os nad yw'r botwm yn gweithio, copïa'r ddolen hon i dy borwr:",
+    ignore: "Os nad ti ofynnodd am hyn, does dim angen gwneud dim byd.",
+    footer: "ffocws · Doc ffôn sy'n dy helpu i ffocysu.",
+  },
 };

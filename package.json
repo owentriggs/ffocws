@@ -9,6 +9,7 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
     "dev:api": "pnpm --filter @ffocws/api dev",
     "dev:admin": "pnpm --filter @ffocws/admin dev",
     "dev:web": "pnpm --filter @ffocws/web dev",

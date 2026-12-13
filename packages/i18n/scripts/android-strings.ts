@@ -30,10 +30,14 @@ function escape(s: string): string {
     .replace(/\?/g, '\\?');
 }
 
+/** Sections only the server uses (emails); kept out of the app. */
+const serverOnly = new Set(['email']);
+
 const folders: Record<Language, string> = { en: 'values', cy: 'values-cy' };
 
 for (const lang of Object.keys(folders) as Language[]) {
-  const lines = flatten(messages[lang] as unknown as Record<string, unknown>).map(
+  const tree = Object.fromEntries(Object.entries(messages[lang]).filter(([k]) => !serverOnly.has(k)));
+  const lines = flatten(tree).map(
     ([k, v]) => `    <string name="${k}">${escape(v)}</string>`,
   );
   const xml = [

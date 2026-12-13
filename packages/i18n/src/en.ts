@@ -30,6 +30,30 @@ export const en = {
     notCharging: 'Not on the dock',
     changeLanguage: 'Change language',
   },
+  /** Server-only (API emails); not copied into the Android strings. {minutes} is filled in. */
+  email: {
+    signIn: {
+      subject: 'Your ffocws sign-in link',
+      heading: 'Sign in to ffocws',
+      body: 'Use this link to sign in. It works once and expires in {minutes} minutes.',
+      button: 'Sign in',
+    },
+    welcome: {
+      subject: 'Welcome to ffocws',
+      heading: 'Welcome to ffocws',
+      body: 'Use this link to finish creating your account. It works once and expires in {minutes} minutes.',
+      button: 'Create my account',
+    },
+    passwordReset: {
+      subject: 'Reset your ffocws password',
+      heading: 'Reset your password',
+      body: 'Use this link to choose a new password. It works once and expires in {minutes} minutes.',
+      button: 'Choose a new password',
+    },
+    linkFallback: "If the button doesn't work, copy this link into your browser:",
+    ignore: "If you didn't ask for this, you can ignore this email.",
+    footer: 'ffocws · A phone dock that helps you focus.',
+  },
 };
 
 /** The shape every language must match. */

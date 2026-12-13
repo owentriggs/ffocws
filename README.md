@@ -38,6 +38,7 @@ Needs Node 22+ and pnpm (`corepack enable` gives you the pinned pnpm version).
 ```sh
 pnpm install
 pnpm typecheck        # all TS packages and apps
+pnpm test             # API tests (Vitest in the Workers runtime)
 pnpm build            # web, admin and an API dry-run build
 ```
 
@@ -76,7 +77,7 @@ passwords use PBKDF2, see `services/api/src/lib/password.ts`), D1 500 MB per dat
 | Part | State |
 |---|---|
 | Shared packages | Typecheck. Tokens copied from the design system; EN/CY strings for the first screens. |
-| API | Typechecks, runs locally, `/health` reads D1, `/v1/hello?lang=cy` uses the shared strings, `/firmware/:board` lists R2, `/admin/*` refuses calls without Cloudflare Access. First D1 migration generated. Auth not wired yet. |
+| API | Typechecks, tested, runs locally. Accounts and sign-in done: email-link sign-up and sign-in, optional password with reset by email, personal tokens for the iPhone Shortcut, account states enforced, admin pause/suspend/resume/delete with audit log, daily cron removes deleted accounts after 30 days, focus-session sync (`POST /v1/sessions`). Admin routes verify the Cloudflare Access JWT. See `services/api/README.md`. |
 | Website | Builds. Language redirect, `/cy/` and `/en/` home pages, iPhone Shortcut page (no Shortcut yet). |
 | Admin | Builds. Sidebar + tabs shell themed to ffocws; Flash a board → Connect reads chip and MAC over Web Serial. |
 | Android | Skeleton written: language picker, DND access and toggle, BLE scan for the dock, wireless-charging check. Not built yet: the first Android Studio sync is its first build. |
@@ -92,7 +93,7 @@ Made (reversible defaults are marked *default*; say if you want any changed):
 3. **Phone app:** native Android (Kotlin + Compose). No iOS app.
 4. **iPhone:** an Apple Shortcut downloaded from the website plus a "when connected to power" automation that turns on a Focus. Limits are in `shortcuts/README.md`.
 5. **Flashing** (*default*): in the browser from admin (Chrome or Edge, Web Serial). PlatformIO upload works too while admin is being built.
-6. **Passwords** (*default*): email and password with PBKDF2 on the free plan.
+6. **Passwords** (*default*): email and password with PBKDF2 on the free plan. Accounts are created by an email link, so every address is proven; a password is optional and can be set later or with a reset link. Auth is our own small code rather than Better Auth, to keep the account-state rules and personal tokens simple (see `services/api/README.md`).
 7. **Status colours in admin** (*default*): words (and icons) only, no extra colours.
 8. **Firmware framework** (*default*): Arduino on PlatformIO (pioarduino platform for arduino-esp32 3.x), not ESP-IDF.
 9. **Website fallback language** (*default*): Welsh if the browser lists Welsh at all, otherwise English.
@@ -103,5 +104,6 @@ Made (reversible defaults are marked *default*; say if you want any changed):
 
 Still open for Owen:
 
-- **Domain name.** Not bought yet. Placeholders to replace once it is: `site` in `apps/web/astro.config.mjs`, `CORS_ORIGINS` in `services/api/wrangler.jsonc`, and the Resend sender address.
+- **Domain name.** Not bought yet. Placeholders to replace once it is: `site` in `apps/web/astro.config.mjs`, and in `services/api/wrangler.jsonc` `CORS_ORIGINS`, `APP_URL` (where email links point) and `EMAIL_FROM` (the Resend sender).
+- **Resend API key.** Make a Resend account, verify the domain there, then `npx wrangler secret put RESEND_API_KEY`. Until then, local dev prints email links in the terminal (`EMAIL_TRANSPORT=console` in `.dev.vars`).
 - **Android application id.** The placeholder is `com.example.ffocws` (in `apps/android/app/build.gradle.kts`), which Google Play refuses on purpose. Choose the real id before the first Play upload: it can never change after that. A Google Play developer account costs $25 once. (The Kotlin package name inside the code, `cymru.ffocws.app`, is not visible to users and can be renamed any time in Android Studio.)
