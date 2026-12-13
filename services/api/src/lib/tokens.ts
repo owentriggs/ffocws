@@ -6,6 +6,7 @@ export const TOKEN_PREFIX = {
   session: 'fss_', // sign-in session
   pat: 'fpat_', // personal access token
   email: 'fem_', // one-time email link
+  staff: 'fst_', // admin (staff) sign-in session
 } as const;
 
 function base64url(bytes: Uint8Array): string {

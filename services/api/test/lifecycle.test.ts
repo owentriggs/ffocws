@@ -1,13 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { call, clearThrottle, env, lastEmailTo, signUp, uniqueEmail } from './helpers';
-import { accessJwt, adminCall, mockAccessCerts } from './admin-helpers';
+import { adminCall, staffSession } from './admin-helpers';
 import { getDb } from '../src/lib/db';
 import { purgeExpired } from '../src/lib/accounts';
 import worker from '../src/index';
 import { createExecutionContext, createScheduledController, waitOnExecutionContext } from 'cloudflare:test';
 
-beforeEach(mockAccessCerts);
-afterEach(() => vi.restoreAllMocks());
 
 /** An account with a password, a personal token and one synced focus session. */
 async function customer() {
@@ -23,11 +21,10 @@ const sync = (token: string) =>
   call('/v1/sessions', { token, body: { sessions: [{ id: crypto.randomUUID(), startedAt: Date.now() }] } });
 
 describe('admin access', () => {
-  it('refuses calls without a valid Cloudflare Access token', async () => {
+  it('refuses calls without a staff sign-in', async () => {
     expect((await call('/admin/users')).status).toBe(401);
-    expect((await adminCall('/users', undefined, 'not.a.jwt')).status).toBe(401);
-    expect((await adminCall('/users', undefined, await accessJwt('x@example.test', { aud: ['other-app'] }))).status).toBe(401);
-    expect((await adminCall('/users', undefined, await accessJwt('x@example.test', { exp: 1 }))).status).toBe(401);
+    expect((await adminCall('/users', undefined, { cookie: null })).json).toEqual({ error: 'staff_sign_in_required' });
+    expect((await adminCall('/users', undefined, { cookie: 'ffocws_staff=fst_made-up' })).status).toBe(401);
     expect((await adminCall('/users')).status).toBe(200);
   });
 
@@ -157,11 +154,12 @@ describe('transitions and audit', () => {
 
   it('writes who did what', async () => {
     const c = await customer();
-    await adminCall(`/users/${c.user.id}/pause`, { reason: 'test' }, await accessJwt('Admin@Example.test'));
+    const support = await staffSession('support');
+    await adminCall(`/users/${c.user.id}/pause`, { reason: 'test' }, { cookie: support.cookie });
     const row = await env.DB.prepare('select admin_email, action, detail from admin_audit_log where target_id = ?')
       .bind(c.user.id)
       .first<{ admin_email: string; action: string; detail: string }>();
-    expect(row).toMatchObject({ admin_email: 'admin@example.test', action: 'user.pause' });
+    expect(row).toMatchObject({ admin_email: support.email, action: 'user.pause' });
     expect(JSON.parse(row!.detail)).toEqual({ from: 'active', to: 'paused', reason: 'test' });
   });
 

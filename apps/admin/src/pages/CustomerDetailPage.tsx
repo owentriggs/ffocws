@@ -6,7 +6,8 @@ import { Dialog } from '@/components/ui/dialog'
 import { Input, Label, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorNotice, Toast } from '@/components/feedback'
 import { StatusBadge } from '@/components/status'
-import { api, ApiError, type AccountStatus, type AdminUser } from '@/lib/api'
+import { api, ApiError, type AccountStatus, type AdminUser, type Permission } from '@/lib/api'
+import { useStaff } from '@/lib/session'
 import { formatDate, formatSeen, languageName } from '@/lib/format'
 import { href } from '@/lib/route'
 import { useLoad } from '@/lib/use-load'
@@ -39,7 +40,24 @@ const allowed: Record<AccountStatus, Action[]> = {
   pending_deletion: ['resume', 'delete'],
 }
 
+/** The staff permission each action needs from each state (services/api/src/routes/admin.ts). */
+function permissionFor(action: Action, status: AccountStatus): Permission {
+  switch (action) {
+    case 'pause':
+      return 'customers.pause'
+    case 'suspend':
+      return 'customers.suspend'
+    case 'reset':
+      return 'customers.password_help'
+    case 'delete':
+      return status === 'pending_deletion' ? 'customers.delete_now' : 'customers.delete'
+    case 'resume':
+      return status === 'suspended' ? 'customers.suspend' : status === 'pending_deletion' ? 'customers.delete' : 'customers.pause'
+  }
+}
+
 export function CustomerDetailPage({ id }: { id: string }) {
+  const staff = useStaff()
   const { data, error, loading, reload } = useLoad(() => api.getUser(id), [id])
   const [action, setAction] = useState<Action | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -74,7 +92,9 @@ export function CustomerDetailPage({ id }: { id: string }) {
     )
   }
   const { user, counts } = data!
-  const can = allowed[user.status]
+  // What the account's state allows, narrowed to what this staff member's role allows.
+  const can = allowed[user.status].filter((a) => staff.can(permissionFor(a, user.status)))
+  const stateAllowsReset = allowed[user.status].includes('reset')
 
   return (
     <div className="flex flex-col gap-4">
@@ -123,6 +143,9 @@ export function CustomerDetailPage({ id }: { id: string }) {
 
           <Card className="flex flex-col gap-2">
             <CardTitle className="mb-2 text-ink">Change status</CardTitle>
+            {!can.some((a) => a !== 'reset') && (
+              <p className="rounded-md bg-chalk-100 p-3 text-ink-muted">Your role can’t change this account’s status.</p>
+            )}
             {can.includes('pause') && (
               <ActionRow
                 title="Pause account"
@@ -192,7 +215,9 @@ export function CustomerDetailPage({ id }: { id: string }) {
               </div>
             ) : (
               <p className="rounded-md bg-chalk-100 p-3 text-ink-muted">
-                Not available while the account is {user.status === 'suspended' ? 'suspended' : 'being deleted'}.
+                {stateAllowsReset
+                  ? 'Your role can’t send reset links.'
+                  : `Not available while the account is ${user.status === 'suspended' ? 'suspended' : 'being deleted'}.`}
               </p>
             )}
           </Card>
@@ -217,6 +242,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
 
       <ActionDialog
         user={user}
+        canDeleteNow={staff.can('customers.delete_now')}
         action={action}
         onClose={() => setAction(null)}
         onDone={(message, deleted) => {
@@ -287,11 +313,13 @@ const copy: Record<Action, { title: (e: string) => string; body: string; cta: st
 
 function ActionDialog({
   user,
+  canDeleteNow,
   action,
   onClose,
   onDone,
 }: {
   user: AdminUser
+  canDeleteNow: boolean
   action: Action | null
   onClose: () => void
   onDone: (message: string, deleted?: boolean) => void
@@ -369,7 +397,7 @@ function ActionDialog({
             <Textarea id="action-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         )}
-        {isDelete && !alreadyDeleting && (
+        {isDelete && !alreadyDeleting && canDeleteNow && (
           <label className="flex items-start gap-2">
             <input
               type="checkbox"

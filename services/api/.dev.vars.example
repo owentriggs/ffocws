@@ -5,3 +5,5 @@ EMAIL_TRANSPORT=console
 APP_URL=http://localhost:4321
 # Only needed to send real email locally:
 # RESEND_API_KEY=
+# One-time code for "Set up the first owner" on the local admin sign-in page:
+# STAFF_SETUP_TOKEN=local-setup-code

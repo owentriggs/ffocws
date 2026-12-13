@@ -72,7 +72,7 @@ passwords use PBKDF2, see `services/api/src/lib/password.ts`), D1 500 MB per dat
 | Part | State |
 |---|---|
 | Shared packages | Typecheck. Tokens copied from the design system; EN/CY strings for the first screens. |
-| API | Typechecks, tested, runs locally. Accounts and sign-in done: email-link sign-up and sign-in, optional password with reset by email, personal tokens for the iPhone Shortcut, account states enforced, admin pause/suspend/resume/delete with audit log, daily cron removes deleted accounts after 30 days, focus-session sync (`POST /v1/sessions`). Admin routes verify the Cloudflare Access JWT. See `services/api/README.md`. |
+| API | Typechecks, tested, runs locally. Accounts and sign-in done: email-link sign-up and sign-in, optional password with reset by email, personal tokens for the iPhone Shortcut, account states enforced, admin pause/suspend/resume/delete with audit log, daily cron removes deleted accounts after 30 days, focus-session sync (`POST /v1/sessions`). Admin routes need a staff sign-in (own login page, roles Owner/Admin/Support/Bench). See `services/api/README.md`. |
 | Website | Builds. Language redirect, `/cy/` and `/en/` home pages, iPhone Shortcut page (no Shortcut yet). |
 | Admin | Builds. Sidebar + tabs shell themed to ffocws; Flash a board → Connect reads chip and MAC over Web Serial. |
 | Android | Skeleton written: language picker, DND access and toggle, BLE scan for the dock, wireless-charging check. Not built yet: the first Android Studio sync is its first build. |

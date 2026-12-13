@@ -95,8 +95,42 @@ released for someone else to pair).
 
 ## Admin
 
-`/admin/*` needs a Cloudflare Access JWT (`Cf-Access-Jwt-Assertion`), verified against
-`ACCESS_TEAM_DOMAIN`'s public keys and `ACCESS_AUD`. Every change is written to `admin_audit_log`.
+`/admin/*` needs a staff sign-in: the HttpOnly `ffocws_staff` cookie set by `POST /staff/sign-in`
+(staff accounts are separate from customers). Each route also checks the staff member's role.
+Every change is written to `admin_audit_log`.
+
+### Staff sign-in
+
+| Route | |
+|---|---|
+| `GET /staff/setup` | `{ needed, enabled }`: whether the first owner still needs making |
+| `POST /staff/setup` `{ setupToken, name, email, password }` | first owner, only while there are no staff; needs the `STAFF_SETUP_TOKEN` secret |
+| `POST /staff/sign-in` `{ email, password }` | sets the cookie; `invalid_credentials`, or `too_many_attempts` (5 wrong in a row locks for 15 minutes) |
+| `POST /staff/sign-out` | |
+| `GET /staff/me` | `{ staff, permissions }` |
+| `POST /staff/me/password` `{ currentPassword, newPassword }` | signs out other sessions |
+
+Staff passwords are at least 12 characters, hashed with PBKDF2. Sessions end after 12 hours idle
+and after 7 days at most. Changing requests must come from an address in `CORS_ORIGINS`.
+
+### Roles
+
+| | Owner | Admin | Support | Bench |
+|---|---|---|---|---|
+| View customers | yes | yes | yes | |
+| Pause, resume a pause, send reset links | yes | yes | yes | |
+| Suspend, resume a suspension | yes | yes | | |
+| Delete after 30 days, cancel it | yes | yes | | |
+| Delete now | yes | | | |
+| Devices: view, register flashed boards, new setup codes | yes | yes | | yes |
+| Unpair a dock from its customer | yes | yes | | |
+| Firmware releases | yes | yes | | yes |
+| Manage staff | yes | | | |
+
+The table is `ROLE_PERMISSIONS` in `src/lib/staff.ts`. Nobody can demote or disable the last
+enabled owner, or disable themselves.
+
+### Routes
 
 | Route | |
 |---|---|
@@ -113,6 +147,11 @@ released for someone else to pair).
 | `GET /admin/devices/:id` | dock, owner, focus totals, 20 latest sessions |
 | `POST /admin/devices/:id/setup-code` | new setup code, shown once |
 | `POST /admin/devices/:id/unpair` `{ reason? }` | release from its owner |
+| `GET /admin/staff` | owners only, as are the rest |
+| `POST /admin/staff` `{ email, name, role, password }` | add someone with a temporary password |
+| `POST /admin/staff/:id` `{ name?, role? }` | |
+| `POST /admin/staff/:id/disable` / `enable` | disable signs them out everywhere |
+| `POST /admin/staff/:id/password` `{ password }` | reset; signs them out everywhere |
 
 ## Settings
 
