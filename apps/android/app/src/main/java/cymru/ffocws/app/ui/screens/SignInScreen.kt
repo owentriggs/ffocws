@@ -17,6 +17,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import cymru.ffocws.app.BuildConfig
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -31,13 +35,18 @@ import cymru.ffocws.app.ui.PrimaryButton
 import cymru.ffocws.app.ui.Title
 import cymru.ffocws.app.ui.errorMessage
 import kotlinx.coroutines.launch
+import java.net.URLDecoder
 
 /** Pulls the sign-in token out of an emailed link (…/sign-in/verify#token=…) or takes a bare token. */
 fun tokenFromLink(text: String): String? {
     val t = text.trim()
     if (t.isEmpty()) return null
-    val fromFragment = Regex("[#?&]token=([^&#\\s]+)").find(t)?.groupValues?.get(1)
-    return fromFragment ?: t.takeIf { !it.contains("/") && !it.contains(" ") }
+    // Also look inside a percent-encoded link, as click-tracking redirects carry the real one.
+    val decoded = runCatching { URLDecoder.decode(t, "UTF-8") }.getOrDefault(t)
+    val pattern = Regex("[#?&]token=([^&#\\s]+)")
+    val found = (pattern.find(t) ?: pattern.find(decoded))?.groupValues?.get(1)
+        ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+    return found ?: t.takeIf { !it.contains("/") && !it.contains(" ") }
 }
 
 private enum class Mode { Link, LinkSent, Password }
@@ -50,6 +59,7 @@ private enum class Mode { Link, LinkSent, Password }
 @Composable
 fun SignInScreen(app: FfocwsApp, language: String, linkToken: String?, onLinkConsumed: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var mode by rememberSaveable { mutableStateOf(Mode.Link) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -131,7 +141,13 @@ fun SignInScreen(app: FfocwsApp, language: String, linkToken: String?, onLinkCon
             }
         }
         when (mode) {
-            Mode.Password -> LinkButton(stringResource(R.string.android_useLink)) { mode = Mode.Link; error = 0 }
+            Mode.Password -> {
+                LinkButton(stringResource(R.string.android_forgotPassword)) {
+                    // Reset happens on the website; then sign in here with the new password.
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${BuildConfig.WEB_URL}/$language/forgot-password/")))
+                }
+                LinkButton(stringResource(R.string.android_useLink)) { mode = Mode.Link; error = 0 }
+            }
             Mode.LinkSent -> LinkButton(stringResource(R.string.common_back)) { mode = Mode.Link; error = 0 }
             Mode.Link -> LinkButton(stringResource(R.string.android_usePassword)) { mode = Mode.Password; error = 0 }
         }

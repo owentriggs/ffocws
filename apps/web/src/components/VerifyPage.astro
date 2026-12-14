@@ -10,9 +10,16 @@ const t = getMessages(lang).account;
 ---
 <Base lang={lang} path="sign-in/" title={`ffocws · ${t.verify.title}`}>
   <h1>{t.verify.title}</h1>
-  <p class="status" id="status" role="status">{t.verify.working}</p>
+  <p class="status" id="status" role="status" data-working={t.verify.working}>{t.verify.working}</p>
   <p class="error" id="error" role="alert" hidden></p>
   <p id="retry" hidden><a class="button" href={`/${lang}/sign-in/`}>{t.verify.newLink}</a></p>
+
+  <!-- Android: the link usually opens here in the browser, so offer to hand it to the app instead. -->
+  <div class="stack" id="choose" hidden>
+    <p>{t.verify.androidIntro}</p>
+    <a class="button" id="open-app" href="#">{t.verify.openApp}</a>
+    <button class="button secondary" id="use-website" type="button">{t.verify.useWebsite}</button>
+  </div>
 </Base>
 
 <script>
@@ -27,12 +34,26 @@ const t = getMessages(lang).account;
     $('retry').hidden = false;
   };
 
-  if (!token) {
-    fail('invalid_token');
-  } else {
-    void api<SessionResponse>('/auth/email/verify', { body: { token, mode: 'cookie' } }).then((res) => {
+  const signInHere = (value: string) =>
+    void api<SessionResponse>('/auth/email/verify', { body: { token: value, mode: 'cookie' } }).then((res) => {
       if (res.ok) location.replace(`/${lang}/account/`);
       else fail(res.code);
     });
+
+  if (!token) {
+    fail('invalid_token');
+  } else if (/Android/i.test(navigator.userAgent)) {
+    // The token works once, so don't spend it until the person picks where to sign in.
+    // ffocws://sign-in/verify is the Android app's own link (apps/android AndroidManifest.xml).
+    show($('status'), '');
+    $('choose').hidden = false;
+    $<HTMLAnchorElement>('open-app').href = `ffocws://sign-in/verify#token=${encodeURIComponent(token)}`;
+    $('use-website').addEventListener('click', () => {
+      $('choose').hidden = true;
+      show($('status'), $('status').dataset.working ?? '');
+      signInHere(token);
+    });
+  } else {
+    signInHere(token);
   }
 </script>

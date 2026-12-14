@@ -160,6 +160,8 @@ fun errorMessage(e: Throwable): Int {
         code == "account_suspended" -> R.string.android_errorSuspended
         code == "account_pending_deletion" -> R.string.android_errorPendingDeletion
         code == "account_paused" -> R.string.android_accountPaused
+        code == "wrong_password" -> R.string.android_errorWrongPassword
+        code == "password_too_short" -> R.string.android_errorPasswordTooShort
         code == "unauthenticated" || code == "session_required" || e.status == 401 -> R.string.android_errorSignInAgain
         // RECONCILE with the device routes' error codes once they merge.
         code.contains("setup_code") || code == "invalid_code" -> R.string.android_errorSetupCodeWrong

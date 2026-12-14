@@ -36,7 +36,7 @@ class AuthStore(context: Context) {
                 "account",
                 JSONObject()
                     .put("id", account.id).put("email", account.email).put("language", account.language)
-                    .put("status", account.status)
+                    .put("status", account.status).put("hasPassword", account.hasPassword)
                     .put("features", JSONObject().put("sync", account.syncEnabled).put("dock", account.dockEnabled))
                     .toString(),
             )

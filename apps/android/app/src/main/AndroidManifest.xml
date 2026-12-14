@@ -41,8 +41,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The emailed sign-in link. Opens the app only once the website publishes
-                 /.well-known/assetlinks.json for this app id and signing key (see README). -->
+            <!-- The emailed sign-in link, verified by the website's /.well-known/assetlinks.json.
+                 Only opens the app when the email's link isn't wrapped by a click-tracking redirect. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -50,6 +50,14 @@
                 <data android:scheme="https" android:host="ffocws-web.pages.dev" />
                 <data android:path="/en/sign-in/verify" />
                 <data android:path="/cy/sign-in/verify" />
+            </intent-filter>
+            <!-- The website's "Open the ffocws app" button on the sign-in page (ffocws://sign-in/verify#token=…).
+                 Works whatever the email's link was wrapped in, since the website hands over the token. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ffocws" android:host="sign-in" android:path="/verify" />
             </intent-filter>
         </activity>
 

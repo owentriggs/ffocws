@@ -23,6 +23,9 @@ android {
         // The live API. Override for a local API with -Pffocws.apiUrl=http://10.0.2.2:8787 (emulator).
         val apiUrl = (project.findProperty("ffocws.apiUrl") as String?) ?: "https://ffocws-api.owen-triggs.workers.dev"
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
+        // The website (password reset, sign-in link pages).
+        val webUrl = (project.findProperty("ffocws.webUrl") as String?) ?: "https://ffocws-web.pages.dev"
+        buildConfigField("String", "WEB_URL", "\"$webUrl\"")
     }
 
     androidResources {

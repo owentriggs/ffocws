@@ -8,7 +8,7 @@ interface Props {
 const { lang } = Astro.props;
 const t = getMessages(lang).account;
 // First version: who you're signed in as, sign out, and personal tokens for the iPhone Shortcut.
-// Still to come: focus-session history and stats, language choice, set or change a password.
+// Still to come: focus-session history and stats, language choice.
 ---
 <Base lang={lang} path="account/" title={`ffocws · ${t.page.title}`}>
   <h1>{t.page.title}</h1>
@@ -19,6 +19,27 @@ const t = getMessages(lang).account;
     <p id="signed-in-as" data-template={t.page.signedInAs}></p>
     <p class="status" id="paused" hidden>{t.page.paused}</p>
     <p><button class="button secondary small" id="sign-out" type="button">{t.page.signOut}</button></p>
+
+    <h2>{t.password.title}</h2>
+    <p id="password-intro" data-set={t.password.intro} data-change={t.password.changeIntro}></p>
+    <form id="password" class="stack">
+      <label class="field" id="current-field" hidden>
+        {t.password.current}
+        <input id="current-password" type="password" autocomplete="current-password" maxlength="200" />
+      </label>
+      <label class="field">
+        {t.password.new}
+        <input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="200" required />
+        <span class="hint">{t.password.hint}</span>
+      </label>
+      <label class="field">
+        {t.password.confirm}
+        <input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="200" required />
+      </label>
+      <p class="error" id="password-error" role="alert" hidden></p>
+      <p class="status" id="password-saved" role="status" hidden>{t.password.saved}</p>
+      <button class="button" id="password-submit" type="submit">{t.password.save}</button>
+    </form>
 
     <h2>{t.tokens.title}</h2>
     <p>{t.tokens.intro}</p>
@@ -148,6 +169,38 @@ const t = getMessages(lang).account;
     $<HTMLButtonElement>('copy').textContent = t.tokens.copy;
   });
 
+  function showPasswordState(hasPassword: boolean) {
+    const intro = $('password-intro');
+    intro.textContent = (hasPassword ? intro.dataset.change : intro.dataset.set) ?? '';
+    $('current-field').hidden = !hasPassword;
+    $<HTMLInputElement>('current-password').required = hasPassword;
+  }
+
+  $<HTMLFormElement>('password').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const passwordError = $('password-error');
+    show(passwordError, '');
+    $('password-saved').hidden = true;
+    const current = $<HTMLInputElement>('current-password');
+    const next = $<HTMLInputElement>('new-password');
+    const confirm = $<HTMLInputElement>('confirm-password');
+    if (next.value !== confirm.value) return show(passwordError, t.password.mismatch);
+    const submit = $<HTMLButtonElement>('password-submit');
+    submit.disabled = true;
+    const res = await api('/v1/me/password', {
+      method: 'PUT',
+      body: { newPassword: next.value, ...(current.value ? { currentPassword: current.value } : {}) },
+    });
+    submit.disabled = false;
+    if (!res.ok) {
+      if (res.status === 401) return toSignIn();
+      return show(passwordError, errorMessage(lang, res.code));
+    }
+    current.value = next.value = confirm.value = '';
+    $('password-saved').hidden = false;
+    showPasswordState(true);
+  });
+
   $('sign-out').addEventListener('click', async () => {
     await api('/auth/sign-out', { method: 'POST' });
     toSignIn();
@@ -160,6 +213,7 @@ const t = getMessages(lang).account;
     const signedInAs = $('signed-in-as');
     signedInAs.textContent = format(signedInAs.dataset.template ?? '', { email: me.data.user.email });
     $('paused').hidden = me.data.user.status !== 'paused';
+    showPasswordState(me.data.user.hasPassword);
     $('account').hidden = false;
     await loadTokens();
   })();
