@@ -62,7 +62,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun readLink(intent: Intent?) {
         val uri = intent?.data ?: return
-        if (uri.path?.endsWith("/sign-in/verify") == true) linkToken.value = tokenFromLink(uri.toString())
+        val isSignInLink = (uri.scheme == "ffocws" && uri.host == "sign-in") || uri.path?.endsWith("/sign-in/verify") == true
+        if (isSignInLink) linkToken.value = tokenFromLink(uri.toString())
     }
 }
 

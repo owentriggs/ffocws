@@ -45,6 +45,13 @@ class ApiClient(
 
     suspend fun me(): Account = Account.from(request("GET", "/v1/me", null)!!.getJSONObject("user"))
 
+    /** Set a first password, or change it (then [current] is required). Signs out other sessions. */
+    suspend fun setPassword(newPassword: String, current: String?) {
+        val body = JSONObject().put("newPassword", newPassword)
+        if (!current.isNullOrEmpty()) body.put("currentPassword", current)
+        request("PUT", "/v1/me/password", body)
+    }
+
     suspend fun setLanguage(language: String): Account =
         Account.from(request("PATCH", "/v1/me", JSONObject().put("language", language))!!.getJSONObject("user"))
 
@@ -124,6 +131,7 @@ data class Account(
     val email: String,
     val language: String,
     val status: String,
+    val hasPassword: Boolean,
     val syncEnabled: Boolean,
     val dockEnabled: Boolean,
 ) {
@@ -135,6 +143,7 @@ data class Account(
                 email = o.getString("email"),
                 language = o.optString("language", "en"),
                 status = o.optString("status", "active"),
+                hasPassword = o.optBoolean("hasPassword", false),
                 syncEnabled = features?.optBoolean("sync", true) ?: true,
                 dockEnabled = features?.optBoolean("dock", true) ?: true,
             )

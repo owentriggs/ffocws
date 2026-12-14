@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -52,6 +53,7 @@ import cymru.ffocws.app.ui.FfCard
 import cymru.ffocws.app.ui.FfColor
 import cymru.ffocws.app.ui.FfRadius
 import cymru.ffocws.app.ui.FfSpace
+import cymru.ffocws.app.ui.FfTextField
 import cymru.ffocws.app.ui.Muted
 import cymru.ffocws.app.ui.PrimaryButton
 import cymru.ffocws.app.ui.SecondaryButton
@@ -378,10 +380,58 @@ private fun SettingsTab(app: FfocwsApp, onChangeLanguage: () -> Unit) {
                 }
             }
         }
+        PasswordCard(app, hasPassword = account?.hasPassword == true)
         FfCard {
             SecondaryButton(stringResource(R.string.android_changeLanguage), onClick = onChangeLanguage)
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Set a first password, or change it. Accounts start from an email link, so a password is optional. */
+@Composable
+private fun PasswordCard(app: FfocwsApp, hasPassword: Boolean) {
+    val scope = rememberCoroutineScope()
+    var current by remember { mutableStateOf("") }
+    var next by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+    var error by remember { mutableIntStateOf(0) }
+
+    FfCard {
+        CardTitle(stringResource(R.string.android_passwordTitle))
+        Muted(stringResource(if (hasPassword) R.string.android_passwordChangeIntro else R.string.android_passwordIntro))
+        if (hasPassword) {
+            FfTextField(current, { current = it; error = 0 }, stringResource(R.string.android_passwordCurrent), KeyboardType.Password, password = true)
+        }
+        FfTextField(next, { next = it; error = 0; saved = false }, stringResource(R.string.android_passwordNew), KeyboardType.Password, password = true)
+        FfTextField(confirm, { confirm = it; error = 0 }, stringResource(R.string.android_passwordConfirm), KeyboardType.Password, password = true)
+        Muted(stringResource(R.string.android_passwordHint))
+        if (error != 0) ErrorText(stringResource(error))
+        if (saved) Muted(stringResource(R.string.android_passwordSaved))
+        SecondaryButton(stringResource(R.string.android_passwordSave), enabled = !busy && next.isNotEmpty()) {
+            error = when {
+                next.length < 10 -> R.string.android_errorPasswordTooShort
+                next != confirm -> R.string.android_errorPasswordMismatch
+                hasPassword && current.isEmpty() -> R.string.android_errorWrongPassword
+                else -> 0
+            }
+            if (error != 0) return@SecondaryButton
+            busy = true
+            scope.launch {
+                try {
+                    app.api.setPassword(next, current.takeIf { hasPassword })
+                    current = ""; next = ""; confirm = ""
+                    saved = true
+                    runCatching { app.auth.saveAccount(app.api.me()) }
+                } catch (e: Exception) {
+                    error = errorMessage(e)
+                } finally {
+                    busy = false
+                }
+            }
+        }
     }
 }
 
