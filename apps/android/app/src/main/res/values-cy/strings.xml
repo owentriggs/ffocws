@@ -57,6 +57,7 @@
     <string name="android_email">Cyfeiriad e-bost</string>
     <string name="android_sendLink">Anfon dolen ataf i</string>
     <string name="android_linkSent">Edrycha ar dy e-bost ar y ffôn hwn ac agor y ddolen. Mae\'n gweithio unwaith ac yn dod i ben mewn 15 munud.</string>
+    <string name="android_linkNotArrived">Dim e-bost\? Edrycha yn dy ffolder sbam. I gadw cyfrifon yn ddiogel, rydyn ni\'n anfon 5 dolen yr awr ar y mwyaf, felly aros ychydig funudau cyn gofyn eto, neu defnyddia gyfrinair.</string>
     <string name="android_pasteIntro">Os ydy\'r ddolen yn agor yn dy borwr, tapia \"Agor ap ffocws\" yno. Neu copïa\'r ddolen a\'i gludo yma.</string>
     <string name="android_pasteLink">Gludo\'r ddolen</string>
     <string name="android_usePassword">Mewngofnodi gyda chyfrinair yn lle</string>

@@ -73,7 +73,7 @@ const t = getMessages(lang).account;
       show(error, errorMessage(lang, res.code));
     } else {
       const res = await api('/auth/email/start', { body: { email: address, language: lang } });
-      if (res.ok) show(status, format(t.signIn.sent, { email: address }));
+      if (res.ok) show(status, `${format(t.signIn.sent, { email: address })} ${t.signIn.notArrived}`);
       else show(error, errorMessage(lang, res.code));
     }
     submit.disabled = false;
