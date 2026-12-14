@@ -38,6 +38,7 @@
     <string name="android_scanning">Looking for your dock</string>
     <string name="android_wirelessCharging">Charging on the dock</string>
     <string name="android_notCharging">Not on the dock</string>
+    <string name="android_onDock">Phone on the dock</string>
     <string name="android_changeLanguage">Change language</string>
     <string name="android_passwordTitle">Password</string>
     <string name="android_passwordIntro">Set a password to sign in with your email and password, without waiting for a link.</string>

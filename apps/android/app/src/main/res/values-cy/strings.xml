@@ -38,6 +38,7 @@
     <string name="android_scanning">Chwilio am dy doc</string>
     <string name="android_wirelessCharging">Yn gwefru ar y doc</string>
     <string name="android_notCharging">Ddim ar y doc</string>
+    <string name="android_onDock">Ffôn ar y doc</string>
     <string name="android_changeLanguage">Newid iaith</string>
     <string name="android_passwordTitle">Cyfrinair</string>
     <string name="android_passwordIntro">Gosoda gyfrinair i fewngofnodi gyda dy e-bost a chyfrinair, heb aros am ddolen.</string>

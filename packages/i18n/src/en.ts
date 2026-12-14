@@ -31,6 +31,7 @@ export const en = {
     scanning: 'Looking for your dock',
     wirelessCharging: 'Charging on the dock',
     notCharging: 'Not on the dock',
+    onDock: 'Phone on the dock',
     changeLanguage: 'Change language',
     // Password
     passwordTitle: 'Password',

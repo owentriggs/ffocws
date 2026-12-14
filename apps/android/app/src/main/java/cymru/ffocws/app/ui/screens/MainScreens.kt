@@ -46,7 +46,6 @@ import cymru.ffocws.app.ble.DockProtocol
 import cymru.ffocws.app.focus.DockLink
 import cymru.ffocws.app.focus.EndReason
 import cymru.ffocws.app.focus.FocusService
-import cymru.ffocws.app.power.PowerState
 import cymru.ffocws.app.ui.CardTitle
 import cymru.ffocws.app.ui.ErrorText
 import cymru.ffocws.app.ui.FfCard
@@ -259,15 +258,10 @@ private fun DockTab(app: FfocwsApp, onPair: () -> Unit) {
     val scope = rememberCoroutineScope()
     val dock by app.dockStore.dock.collectAsState()
     val link by FocusService.dockLink.collectAsState()
-    var wireless by remember { mutableStateOf(false) }
+    val onDock by FocusService.onDock.collectAsState()
     var confirmUnpair by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableIntStateOf(0) }
-
-    LifecycleResumeEffect(Unit) {
-        wireless = PowerState.isWirelessCharging(context)
-        onPauseOrDispose { }
-    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Title(stringResource(R.string.tabs_dock))
@@ -291,7 +285,10 @@ private fun DockTab(app: FfocwsApp, onPair: () -> Unit) {
                     },
                 ),
             )
-            Muted(stringResource(if (wireless) R.string.android_wirelessCharging else R.string.android_notCharging))
+            // From the dock's NFC reader (State characteristic), not from phone charging.
+            if (link == DockLink.Connected && onDock != null) {
+                Muted(stringResource(if (onDock == true) R.string.android_onDock else R.string.android_notCharging))
+            }
         }
         FfCard {
             SecondaryButton(

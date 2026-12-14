@@ -88,6 +88,7 @@ class FocusService : Service(), DockListener {
         if (hasConnectPermission()) connection?.close()
         connection = null
         link.value = DockLink.Off
+        placed.value = null
         // The phone can't be watched any more, so don't leave a session (and DND) running.
         focus.end(EndReason.SignalLost, at = app.sessions.active.value?.lastSeenAt ?: System.currentTimeMillis())
         super.onDestroy()
@@ -103,6 +104,7 @@ class FocusService : Service(), DockListener {
 
     override fun onLinkDown() {
         link.value = DockLink.Connecting
+        placed.value = null
         if (focus.isFocusing) {
             app.sessions.touch(System.currentTimeMillis())
             // Backup end: if the link doesn't come back in time, end at the last moment we saw the phone.
@@ -114,6 +116,7 @@ class FocusService : Service(), DockListener {
 
     override fun onOccupied(occupied: Boolean) {
         main.removeCallbacks(signalLost)
+        placed.value = occupied
         val dockId = app.dockStore.dock.value?.dockId
         if (occupied) focus.onPlaced(dockId) else focus.end(EndReason.Lifted)
         refreshNotification()
@@ -216,6 +219,10 @@ class FocusService : Service(), DockListener {
 
         private val link = MutableStateFlow(DockLink.Off)
         val dockLink: StateFlow<DockLink> = link
+
+        /** The dock's State as last reported: true = phone on it, false = empty, null = not known. */
+        private val placed = MutableStateFlow<Boolean?>(null)
+        val onDock: StateFlow<Boolean?> = placed
 
         fun start(context: Context) {
             runCatching { ContextCompat.startForegroundService(context, Intent(context, FocusService::class.java)) }
