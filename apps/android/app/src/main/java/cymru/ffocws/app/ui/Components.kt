@@ -163,9 +163,11 @@ fun errorMessage(e: Throwable): Int {
         code == "wrong_password" -> R.string.android_errorWrongPassword
         code == "password_too_short" -> R.string.android_errorPasswordTooShort
         code == "unauthenticated" || code == "session_required" || e.status == 401 -> R.string.android_errorSignInAgain
-        // RECONCILE with the device routes' error codes once they merge.
-        code.contains("setup_code") || code == "invalid_code" -> R.string.android_errorSetupCodeWrong
-        code.contains("already_paired") || code.contains("owned") || code.contains("taken") -> R.string.android_errorDockTaken
+        // Device routes (services/api/src/lib/devices.ts pairDevice).
+        code == "invalid_setup_code" -> R.string.android_errorSetupCodeWrong
+        code == "too_many_attempts" -> R.string.android_errorTooManyAttempts
+        code == "device_already_paired" -> R.string.android_errorDockTaken
+        code == "too_many_devices" -> R.string.android_errorTooManyDocks
         else -> R.string.android_errorGeneric
     }
 }

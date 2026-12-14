@@ -26,6 +26,8 @@ import cymru.ffocws.app.MainActivity
 import cymru.ffocws.app.R
 import cymru.ffocws.app.ble.DockConnection
 import cymru.ffocws.app.ble.DockListener
+import cymru.ffocws.app.ble.DockProtocol
+import kotlinx.coroutines.launch
 import cymru.ffocws.app.power.PowerState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -115,6 +117,19 @@ class FocusService : Service(), DockListener {
         val dockId = app.dockStore.dock.value?.dockId
         if (occupied) focus.onPlaced(dockId) else focus.end(EndReason.Lifted)
         refreshNotification()
+    }
+
+    override fun onInfo(info: String) {
+        val dock = app.dockStore.dock.value ?: return
+        val parsed = DockProtocol.parseInfo(info) ?: return
+        if (parsed.id != null && parsed.id != dock.dockId) {
+            Log.w(TAG, "Info id ${parsed.id} doesn't match the paired dock ${dock.dockId}")
+            return
+        }
+        app.scope.launch {
+            runCatching { app.api.reportDock(dock.deviceId, parsed.version, parsed.feedback) }
+                .onFailure { Log.w(TAG, "couldn't report dock info", it) }
+        }
     }
 
     private val signalLost = Runnable {

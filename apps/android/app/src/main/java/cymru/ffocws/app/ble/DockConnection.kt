@@ -21,6 +21,8 @@ interface DockListener {
     fun onLinkDown()
     /** State characteristic: true = phone on the dock (placed), false = lifted. */
     fun onOccupied(occupied: Boolean)
+    /** Info characteristic: "FfocwsB-1 <version> <feedback> id=<dockId> paired=<0|1>". */
+    fun onInfo(info: String) {}
 }
 
 /**
@@ -38,6 +40,7 @@ class DockConnection(
     private var gatt: BluetoothGatt? = null
     private var state: BluetoothGattCharacteristic? = null
     private var config: BluetoothGattCharacteristic? = null
+    private var info: BluetoothGattCharacteristic? = null
     private val ops = ArrayDeque<(BluetoothGatt) -> Boolean>()
     private var busy = false
     private var closed = false
@@ -140,6 +143,7 @@ class DockConnection(
                 }
                 state = service.getCharacteristic(DockProtocol.STATE)
                 config = service.getCharacteristic(DockProtocol.CONFIG)
+                info = service.getCharacteristic(DockProtocol.INFO)
                 isLinkUp = true
                 listener.onLinkUp()
                 val s = state ?: return@post
@@ -158,12 +162,14 @@ class DockConnection(
                         gg.writeDescriptor(cccd)
                     }
                 }
+                info?.let { i -> enqueue { it.readCharacteristic(i) } }
             }
         }
 
         // Android 13+
         override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS && c.uuid == DockProtocol.STATE) deliver(value)
+            if (status == BluetoothGatt.GATT_SUCCESS && c.uuid == DockProtocol.INFO) deliverInfo(value)
             opDone()
         }
 
@@ -172,6 +178,8 @@ class DockConnection(
         override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
             @Suppress("DEPRECATION")
             if (status == BluetoothGatt.GATT_SUCCESS && c.uuid == DockProtocol.STATE) deliver(c.value)
+            @Suppress("DEPRECATION")
+            if (status == BluetoothGatt.GATT_SUCCESS && c.uuid == DockProtocol.INFO) deliverInfo(c.value)
             opDone()
         }
 
@@ -193,6 +201,11 @@ class DockConnection(
     private fun deliver(value: ByteArray?) {
         val b = value?.firstOrNull() ?: return
         main.post { listener.onOccupied(b == DockProtocol.STATE_OCCUPIED) }
+    }
+
+    private fun deliverInfo(value: ByteArray?) {
+        val text = value?.toString(Charsets.UTF_8)?.trim() ?: return
+        main.post { listener.onInfo(text) }
     }
 
     private companion object {

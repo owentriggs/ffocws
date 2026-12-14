@@ -114,7 +114,7 @@ class FocusController(
 
     companion object {
         private const val TAG = "FocusController"
-        const val SIGNAL_GRACE_MS = 90_000L
+        const val SIGNAL_GRACE_MS = 30_000L // docs/ble-protocol.md section 6
         const val MAX_SESSION_MS = 12 * 60 * 60 * 1000L
         private const val BATCH = 100
     }

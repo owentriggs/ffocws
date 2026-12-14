@@ -105,6 +105,8 @@
     <string name="android_errorSetupCodeFormat">The setup code is 6 digits.</string>
     <string name="android_errorSetupCodeWrong">That code doesn\'t match this dock. Check the sticker and try again.</string>
     <string name="android_errorDockTaken">This dock is paired to another account.</string>
+    <string name="android_errorTooManyAttempts">Too many wrong codes for this dock. Wait 15 minutes, then try again.</string>
+    <string name="android_errorTooManyDocks">Your account already has 10 docks. Unpair one first.</string>
     <string name="android_errorBondFailed">Your phone couldn\'t finish pairing with the dock. Try again.</string>
     <string name="android_errorBluetoothOff">Turn on Bluetooth to find your dock.</string>
     <string name="android_errorBluetoothPermission">ffocws needs permission to find nearby devices to connect to your dock.</string>

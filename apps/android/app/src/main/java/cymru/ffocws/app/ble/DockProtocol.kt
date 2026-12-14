@@ -3,8 +3,7 @@ package cymru.ffocws.app.ble
 import java.util.UUID
 
 /**
- * Must match firmware/FfocwsB-1/include/config.h and docs/ble-protocol.md.
- * RECONCILE: written to the contract the API and firmware threads agreed on 13 Dec 2026
+ * Must match firmware/FfocwsB-1/include/config.h and docs/ble-protocol.md
  * (dockId = public BLE address as 12 lowercase hex, setup code = static BLE passkey,
  * State/Info/Config need an encrypted link once a code is set, `forget` over Config).
  */
@@ -23,6 +22,16 @@ object DockProtocol {
 
     /** Config line: clear this dock's bonds, sent before unpairing in the app. */
     const val CMD_FORGET = "forget"
+
+    /** Info line fields: version, feedback and id, e.g. "FfocwsB-1 0.1.0 buzzer id=a1b2c3d4e5f6 paired=1". */
+    data class Info(val board: String, val version: String, val feedback: String, val id: String?)
+
+    fun parseInfo(line: String): Info? {
+        val parts = line.trim().split(' ')
+        if (parts.size < 3) return null
+        val id = parts.firstOrNull { it.startsWith("id=") }?.removePrefix("id=")
+        return Info(parts[0], parts[1], parts[2], id)
+    }
 
     /** "AA:BB:CC:DD:EE:FF" -> "aabbccddeeff", the dockId the API and firmware use. */
     fun dockIdFromAddress(address: String): String = address.replace(":", "").lowercase()

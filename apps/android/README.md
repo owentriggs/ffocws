@@ -15,7 +15,7 @@ Native Kotlin app with Jetpack Compose. Open this folder (`apps/android`) in And
    The dock's State characteristic drives `focus/FocusController.kt`:
    - placed (1): Do Not Disturb on, new session, `POST /v1/sessions` with the start;
    - lifted (0): Do Not Disturb back as it was, the same session id posted again with `endedAt`.
-   - Backup ends: link lost for 90 s (`signal_lost`, at the last time the dock saw the phone),
+   - Backup ends: link lost for 30 s (`signal_lost`, at the last time the dock saw the phone),
      charging stops while the link is down (`lifted`), a restart mid-session (`recover()` at app
      start and boot), a 12-hour cap, and the "End session" button (`manual`).
    - Sessions queue on the phone first and upload when there's a connection, so nothing is lost offline.
