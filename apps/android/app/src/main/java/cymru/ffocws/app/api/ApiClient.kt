@@ -63,19 +63,25 @@ class ApiClient(
     }
 
     // ------------------------------------------------------------ docks
-    // RECONCILE: built to the contract agreed between the API and firmware threads
-    // (POST /v1/devices/pair { dockId, setupCode }, DELETE /v1/devices/:id). Check field names
-    // against docs/ble-protocol.md and services/api once the api-device-pairing branch merges.
+    // services/api/src/routes/v1.ts and docs/ble-protocol.md. The API calls the dockId `deviceId`.
 
-    /** Claims the dock for this account if the setup code matches. Wrong code fails here, before BLE. */
+    /**
+     * Claims the dock for this account if the setup code matches. A wrong code (or a dock admin
+     * never registered) fails here as `invalid_setup_code`, before Bluetooth is touched.
+     */
     suspend fun pairDock(dockId: String, setupCode: String): PairedDockInfo {
-        val body = request("POST", "/v1/devices/pair", JSONObject().put("dockId", dockId).put("setupCode", setupCode))
-        val device = body?.optJSONObject("device") ?: body ?: JSONObject()
+        val body = request("POST", "/v1/devices/pair", JSONObject().put("deviceId", dockId).put("setupCode", setupCode))
+        val device = body?.optJSONObject("device") ?: JSONObject()
         return PairedDockInfo(
             id = device.optString("id").ifEmpty { dockId },
-            dockId = device.optString("dockId").ifEmpty { dockId },
-            model = device.optString("model").ifEmpty { null },
+            dockId = device.optString("id").ifEmpty { dockId },
+            model = device.optString("board").ifEmpty { null },
         )
+    }
+
+    /** Report what the app read from the dock's Info after each connection; also marks it seen. */
+    suspend fun reportDock(id: String, firmwareVersion: String, feedback: String) {
+        request("PATCH", "/v1/devices/$id", JSONObject().put("firmwareVersion", firmwareVersion).put("feedback", feedback))
     }
 
     suspend fun unpairDock(id: String) {

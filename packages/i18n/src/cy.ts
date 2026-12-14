@@ -107,6 +107,8 @@ export const cy: Messages = {
     errorSetupCodeFormat: "Mae'r cod gosod yn 6 digid.",
     errorSetupCodeWrong: "Dydy'r cod ddim yn cyfateb i'r doc hwn. Gwiria'r sticer a rho gynnig arall arni.",
     errorDockTaken: "Mae'r doc hwn wedi'i baru â chyfrif arall.",
+    errorTooManyAttempts: "Gormod o godau anghywir i'r doc hwn. Aros 15 munud, wedyn rho gynnig arall arni.",
+    errorTooManyDocks: "Mae gan dy gyfrif 10 doc yn barod. Dadbara un yn gyntaf.",
     errorBondFailed: "Doedd dy ffôn ddim yn gallu gorffen paru â'r doc. Rho gynnig arall arni.",
     errorBluetoothOff: "Tro Bluetooth ymlaen i ddod o hyd i dy doc.",
     errorBluetoothPermission: "Mae ffocws angen caniatâd i ddod o hyd i ddyfeisiau cyfagos i gysylltu â dy doc.",

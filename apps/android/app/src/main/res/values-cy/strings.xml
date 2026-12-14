@@ -105,6 +105,8 @@
     <string name="android_errorSetupCodeFormat">Mae\'r cod gosod yn 6 digid.</string>
     <string name="android_errorSetupCodeWrong">Dydy\'r cod ddim yn cyfateb i\'r doc hwn. Gwiria\'r sticer a rho gynnig arall arni.</string>
     <string name="android_errorDockTaken">Mae\'r doc hwn wedi\'i baru â chyfrif arall.</string>
+    <string name="android_errorTooManyAttempts">Gormod o godau anghywir i\'r doc hwn. Aros 15 munud, wedyn rho gynnig arall arni.</string>
+    <string name="android_errorTooManyDocks">Mae gan dy gyfrif 10 doc yn barod. Dadbara un yn gyntaf.</string>
     <string name="android_errorBondFailed">Doedd dy ffôn ddim yn gallu gorffen paru â\'r doc. Rho gynnig arall arni.</string>
     <string name="android_errorBluetoothOff">Tro Bluetooth ymlaen i ddod o hyd i dy doc.</string>
     <string name="android_errorBluetoothPermission">Mae ffocws angen caniatâd i ddod o hyd i ddyfeisiau cyfagos i gysylltu â dy doc.</string>

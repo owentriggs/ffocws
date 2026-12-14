@@ -103,6 +103,8 @@ export const en = {
     errorSetupCodeFormat: 'The setup code is 6 digits.',
     errorSetupCodeWrong: "That code doesn't match this dock. Check the sticker and try again.",
     errorDockTaken: 'This dock is paired to another account.',
+    errorTooManyAttempts: 'Too many wrong codes for this dock. Wait 15 minutes, then try again.',
+    errorTooManyDocks: 'Your account already has 10 docks. Unpair one first.',
     errorBondFailed: "Your phone couldn't finish pairing with the dock. Try again.",
     errorBluetoothOff: 'Turn on Bluetooth to find your dock.',
     errorBluetoothPermission: 'ffocws needs permission to find nearby devices to connect to your dock.',

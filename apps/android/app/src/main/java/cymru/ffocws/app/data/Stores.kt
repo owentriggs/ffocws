@@ -109,8 +109,8 @@ data class FocusSession(
         put("startedAt", startedAt)
         endedAt?.let { put("endedAt", it) }
         endReason?.let { put("endReason", it) }
-        // RECONCILE: /v1/sessions ignores dockId today ("Set once dock pairing is built").
-        dockId?.let { put("dockId", it) }
+        // The API links the session to one of this account's docks by `deviceId`.
+        dockId?.let { put("deviceId", it) }
     }
 
     companion object {
@@ -119,7 +119,7 @@ data class FocusSession(
             startedAt = o.getLong("startedAt"),
             endedAt = if (o.has("endedAt")) o.getLong("endedAt") else null,
             endReason = o.optString("endReason").ifEmpty { null },
-            dockId = o.optString("dockId").ifEmpty { null },
+            dockId = o.optString("deviceId").ifEmpty { o.optString("dockId") }.ifEmpty { null },
         )
     }
 }
