@@ -58,6 +58,7 @@
     <string name="android_email">Email address</string>
     <string name="android_sendLink">Email me a link</string>
     <string name="android_linkSent">Check your email on this phone and open the link. It works once and expires in 15 minutes.</string>
+    <string name="android_linkNotArrived">No email\? Check your spam folder. To keep accounts safe we send at most 5 links an hour, so wait a few minutes before asking again, or use a password.</string>
     <string name="android_pasteIntro">If the link opens in your browser, tap \"Open the ffocws app\" there. Or copy the link and paste it here.</string>
     <string name="android_pasteLink">Paste the link</string>
     <string name="android_usePassword">Sign in with a password instead</string>

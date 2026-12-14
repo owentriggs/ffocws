@@ -105,6 +105,8 @@ fun SignInScreen(app: FfocwsApp, language: String, linkToken: String?, onLinkCon
                 }
                 Mode.LinkSent -> {
                     Muted(stringResource(R.string.android_linkSent))
+                    Spacer(Modifier.height(8.dp))
+                    Muted(stringResource(R.string.android_linkNotArrived))
                     Spacer(Modifier.height(16.dp))
                     Muted(stringResource(R.string.android_pasteIntro))
                     Spacer(Modifier.height(8.dp))
