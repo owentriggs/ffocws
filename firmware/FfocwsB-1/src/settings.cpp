@@ -6,6 +6,7 @@
 #include "ble_link.h"
 #include "config.h"
 #include "feedback.h"
+#include "nfc.h"
 #include "presence.h"
 
 namespace {
@@ -95,7 +96,7 @@ String handleLine(String line, Source from) {
 
   if (line == "status") {
     return String("OK state=") + (presence::occupied() ? "occupied" : "empty") +
-           " nfc=" + (presence::readerOk() ? "ok" : "missing") + " ble=" + ble_link::connectedCount() +
+           " nfc=" + (presence::readerOk() ? "ok" : "missing") + " irq=" + (nfc::irqInUse() ? "yes" : "no") + " ble=" + ble_link::connectedCount() +
            " bonds=" + ble_link::bondCount() + " uptime=" + (millis() / 1000) + "s";
   }
 
