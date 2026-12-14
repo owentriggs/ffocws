@@ -35,11 +35,11 @@ void tryInit() {
 void tagSeen(const String &uid, uint32_t now) {
   lastSeen = now;
   if (isOccupied) return;
-  // Count reads of the same tag in a row before calling it placed.
-  if (uid != currentTag) {
-    currentTag = uid;
-    hits = 0;
-  }
+  // Count reads of any tag in a row before calling it placed. Not the same UID: a phone's own NFC
+  // (card emulation) answers with a random UID (first byte 0x08) that changes every time, and with
+  // several cards in the field anticollision can pick a different one on each poll.
+  // The UID is kept only for the log.
+  currentTag = uid;
   if (++hits >= NFC_PLACE_CONFIRM_READS) {
     hits = 0;
     Serial.printf("STATE occupied tag=%s\n", currentTag.c_str());

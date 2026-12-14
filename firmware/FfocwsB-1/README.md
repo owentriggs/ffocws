@@ -76,7 +76,7 @@ GitHub Actions builds the firmware on every change under `firmware/` and keeps b
 
 1. Wire it up as above, flash, open the monitor. You should see:
    ```
-   FFOCWS FfocwsB-1 0.2.1 buzzer id=a1b2c3d4e5f6 paired=0
+   FFOCWS FfocwsB-1 0.2.2 buzzer id=a1b2c3d4e5f6 paired=0
    PN532 found: chip PN532, firmware 1.6, IRQ in use
    BLE advertising as ffocws-E5F6, OPEN (no setup code set), 0 bond(s)
    READY (send help for commands)
@@ -118,7 +118,7 @@ on each change, and `BLE ...` lines for connections and pairing.
   ready (status-byte polling if IRQ isn't wired); a NACK on the first byte is retried as the PN532
   waking up; 3 failed polls in a row hard-reset the PN532 through RST and restart the bus.
 - **Detection** (`presence.cpp`): polls the PN532 every 150 ms for any ISO14443A tag.
-  Two reads in a row = placed (so a phone waved past doesn't start a session); no read for 1.5 s =
+  Two reads in a row of any tag = placed (so a phone waved past doesn't start a session; any tag, because a phone's own NFC answers with a new random UID each time); no read for 1.5 s =
   lifted (so a flaky read or two doesn't end one). If the PN532 is missing at boot it retries
   every 5 s. Timings are in `config.h`.
 - **Serial output** is only the protocol lines (banner, `OK`/`ERR`, `STATE`, `BLE`, `WARN`): the
