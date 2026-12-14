@@ -30,9 +30,9 @@
     "APP_URL": "https://ffocws-web.pages.dev",
     // Resend sender. TODO: "ffocws <hello@<domain>>" once the domain is verified in Resend.
     "EMAIL_FROM": "ffocws <onboarding@resend.dev>",
-    // "console" prints email links to the Worker logs (`wrangler tail`) instead of sending them.
-    // TODO: "resend" once RESEND_API_KEY is set with `wrangler secret put RESEND_API_KEY`.
-    "EMAIL_TRANSPORT": "console"
+    // "resend" sends real email (needs the RESEND_API_KEY secret, set 14 Dec 2026).
+    // "console" prints email links to the Worker logs (`wrangler tail`) instead; local dev uses it via .dev.vars.
+    "EMAIL_TRANSPORT": "resend"
   },
 
   // Secrets (not here): RESEND_API_KEY, and STAFF_SETUP_TOKEN to create the first admin owner
