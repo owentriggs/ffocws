@@ -35,6 +35,7 @@ export const cy: Messages = {
     scanning: "Chwilio am dy doc",
     wirelessCharging: "Yn gwefru ar y doc",
     notCharging: 'Ddim ar y doc',
+    onDock: "Ffôn ar y doc",
     changeLanguage: 'Newid iaith',
     // Cyfrinair
     passwordTitle: 'Cyfrinair',
