@@ -40,6 +40,12 @@ pioarduino platform. The BLE contract the Android app and API build to is
 | Buzzer | + / − | GPIO 25 / GND |
 | LED | anode via 220 Ω / cathode | GPIO 26 / GND |
 
+Wire IRQ and RST too: IRQ lets the firmware leave the bus alone while the PN532 works, RST lets it
+reset a hung PN532. Keep the four I2C/power wires short (under ~15 cm). If the module has no I2C
+pull-ups (cheap clones often leave them off; a multimeter from SDA to VCC shows ~4.7-10 kΩ if fitted), add 4.7 kΩ from SDA to 3V3 and from SCL to 3V3;
+the ESP32's internal pull-ups are too weak for the PN532. A 10-100 µF capacitor across the PN532's
+VCC/GND helps when BLE and the RF field draw current at the same time.
+
 Pins are in [`include/config.h`](include/config.h). To use the DevKit's onboard LED instead of an
 external one, set `PIN_LED` to `2`. Power the PN532 from 3V3, not 5V: the I2C lines are not level
 shifted. On the red V3 board the I2C setting is printed next to the switches; if `info` shows
@@ -70,8 +76,8 @@ GitHub Actions builds the firmware on every change under `firmware/` and keeps b
 
 1. Wire it up as above, flash, open the monitor. You should see:
    ```
-   FFOCWS FfocwsB-1 0.2.0 buzzer id=a1b2c3d4e5f6 paired=0
-   PN532 found: chip PN532, firmware 1.6
+   FFOCWS FfocwsB-1 0.2.1 buzzer id=a1b2c3d4e5f6 paired=0
+   PN532 found: chip PN532, firmware 1.6, IRQ in use
    BLE advertising as ffocws-E5F6, OPEN (no setup code set), 0 bond(s)
    READY (send help for commands)
    ```
@@ -91,7 +97,7 @@ GitHub Actions builds the firmware on every change under `firmware/` and keeps b
 | Command | BLE | Reply |
 |---|---|---|
 | `info` | yes | `OK FfocwsB-1 <version> <feedback> id=<dockId> paired=<0\|1>` |
-| `status` | yes | `OK state=occupied\|empty nfc=ok\|missing ble=<connections> bonds=<n> uptime=<s>s` |
+| `status` | yes | `OK state=occupied\|empty nfc=ok\|missing irq=yes\|no ble=<connections> bonds=<n> uptime=<s>s` |
 | `help` | yes | the command list |
 | `test` | yes | plays the feedback once: `OK test` |
 | `feedback=buzzer\|led\|both\|off` | yes | `OK feedback=<mode>` (saved) |
@@ -106,10 +112,18 @@ on each change, and `BLE ...` lines for connections and pairing.
 
 ## How it works
 
-- **Detection** (`presence.cpp`, `nfc.cpp`): polls the PN532 every 150 ms for any ISO14443A tag.
+- **PN532 driver** (`nfc.cpp`): our own small I2C driver rather than the Adafruit library, which
+  blocked for seconds and flooded the bus with reads on the ESP32's I2C driver. Polls are a state
+  machine run from `loop()`, so serial and BLE stay responsive; the IRQ pin says when an answer is
+  ready (status-byte polling if IRQ isn't wired); a NACK on the first byte is retried as the PN532
+  waking up; 3 failed polls in a row hard-reset the PN532 through RST and restart the bus.
+- **Detection** (`presence.cpp`): polls the PN532 every 150 ms for any ISO14443A tag.
   Two reads in a row = placed (so a phone waved past doesn't start a session); no read for 1.5 s =
-  lifted (so a flaky read or two doesn't end one). If the PN532 is missing at boot, or stops
-  answering, it retries every 5 s. Timings are in `config.h`.
+  lifted (so a flaky read or two doesn't end one). If the PN532 is missing at boot it retries
+  every 5 s. Timings are in `config.h`.
+- **Serial output** is only the protocol lines (banner, `OK`/`ERR`, `STATE`, `BLE`, `WARN`): the
+  core's own logs are off in the normal build so they can't get in admin's way. `pio run -e
+  esp32dev-debug -t upload` builds with them on. A steady `WARN PN532 i2c errors=...` means wiring.
 - **BLE** (`ble_link.cpp`): advertises the dock service as `ffocws-XXXX` with the public address
   (= dock id). With a setup code set, State, Info and Config need an authenticated link: LE Secure
   Connections, bonding, MITM, the code as static passkey. The dock asks a connecting phone to pair

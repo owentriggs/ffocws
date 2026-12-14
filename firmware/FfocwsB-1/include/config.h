@@ -11,8 +11,9 @@
 // PN532 in I2C mode (set the module's mode switches/jumpers to I2C).
 #define PIN_I2C_SDA 21
 #define PIN_I2C_SCL 22
-#define PIN_PN532_IRQ 4   // wired but not required: the library polls the I2C ready byte
-#define PIN_PN532_RST 5
+#define PIN_PN532_IRQ 4   // recommended: tells us when the PN532 has an answer. Works without it (slower, more bus traffic)
+#define PIN_PN532_RST 5   // needed: the firmware hard-resets a hung PN532
+#define PN532_I2C_HZ 100000  // the PN532 is happiest at 100 kHz on long or unshielded wires
 // Feedback outputs. Which ones are used is chosen over serial/BLE and saved in NVS.
 #define PIN_BUZZER 25  // piezo + to GPIO 25, - to GND (active or passive, see "buzzer=")
 #define PIN_LED 26     // LED anode via ~220 ohm to GPIO 26, cathode to GND. 2 = DevKit onboard LED.
@@ -20,11 +21,11 @@
 
 // ---- Detection (VERIFY ON HARDWARE: tune with the real phone + sticker) -------
 #define NFC_POLL_INTERVAL_MS 150    // how often to look for the tag
-#define NFC_READ_TIMEOUT_MS 100     // how long one look may block
+#define NFC_READ_TIMEOUT_MS 100     // longest wait for the PN532's answer to one look (never blocks)
 #define NFC_PLACE_CONFIRM_READS 2   // consecutive reads before "placed" (ignores a phone waved past)
 #define NFC_LIFT_GRACE_MS 1500      // no read for this long = "lifted" (rides out flaky reads)
 #define NFC_RETRY_INIT_MS 5000      // if the PN532 is missing or stops answering, retry this often
-#define NFC_HEALTH_CHECK_MS 10000   // while empty, check the PN532 still answers this often
+#define NFC_ERRORS_TO_RESET 3       // failed looks in a row before the PN532 is hard-reset
 
 // ---- BLE (must match docs/ble-protocol.md and the Android app) ---------------
 #define BLE_NAME_PREFIX "ffocws-"
